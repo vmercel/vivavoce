@@ -1,0 +1,24 @@
+{
+  "name": "vivavo-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "dev:api": "pnpm --filter @vivavo/api dev",
+    "dev:web": "pnpm --filter @vivavo/web dev",
+    "build:web": "pnpm --filter @vivavo/web build",
+    "dev:mobile": "pnpm --filter @vivavo/mobile start",
+    "ios": "pnpm --filter @vivavo/mobile ios",
+    "android": "pnpm --filter @vivavo/mobile android",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "eval:grader": "pnpm --filter @vivavo/grader-evals test",
+    "content:validate": "pnpm --filter @vivavo/content-sdk validate",
+    "content:seed": "pnpm --filter @vivavo/content-sdk exec tsx src/seedSupabase.ts",
+    "content:populate": "pnpm --filter @vivavo/content-sdk exec tsx src/populateDb.ts"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0"
+  }
+}

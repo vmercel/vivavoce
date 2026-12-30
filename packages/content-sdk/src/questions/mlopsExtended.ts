@@ -1,0 +1,651 @@
+import type { ServerQuestion } from '@vivavo/shared';
+
+export const MLOPS_EXTENDED_QUESTIONS: ServerQuestion[] = [
+  {
+    id: 'mlops-l1-readiness-probe-slot',
+    domainSlug: 'mlops',
+    topicSlug: 'cicd-deployment',
+    topicName: 'Model CI/CD & Rollouts',
+    level: 1,
+    title: 'Eliminating 502 Rollout Spikes While a 14GB Model Loads into VRAM',
+    prompt:
+      'Every rolling deploy of your GPU inference Deployment returns 502/503 errors for 75 seconds while new pods download weights and warm CUDA kernels, AND old pods drop in-flight requests on termination. Inspect the rollout log capture and speak the exact Kubernetes probes/hooks missing from the blank lines.',
+    constraints: [
+      'Model weight download + CUDA warmup takes 60–90 seconds',
+      'Zero 502/503 responses during rolling updates at 400 RPS',
+    ],
+    timeLimitSec: 45,
+    hint: 'Separate the probe that prevents early container kills during slow startup, the probe that gates Service endpoint traffic, and the hook that drains in-flight requests.',
+    diagram: {
+      kind: 'terminal-log',
+      title: 'kubectl rollout status deploy/triton-ranker — 502 Deployment Incident',
+      command: 'kubectl describe pod triton-ranker-6f9c && grep -A5 "probes:" deploy.yaml',
+      environment: 'prod-eks-inference',
+      lines: [
+        { ts: '09:14:02', level: 'info', text: 'Pod Ready=True immediately at t+2s (uvicorn started before 14GB VRAM load finished)' },
+        { ts: '09:14:05', level: 'error', text: 'Ingress 503 burst: 1,420 failed requests -> ModelNotLoadedError while downloading weights' },
+        { ts: '09:14:32', level: 'error', text: 'Liveness probe failed (3/3) -> Kubelet killed pod mid-download -> CrashLoopBackOff' },
+        { level: 'blank', text: '___1___: /health/startup (failureThreshold: 30, periodSeconds: 5)  # protect slow weight load' },
+        { level: 'blank', text: '___2___: /health/ready (returns 200 ONLY after model loaded + warmup inference passes)' },
+        { level: 'warn', text: 'Old pods received SIGTERM and closed sockets before kube-proxy removed endpoint -> add preStop sleep!' },
+      ],
+      callout: 'Without startupProbe + true warmup readinessProbe + preStop drain, Kubernetes routes live traffic to cold pods and kills slow loaders.',
+    },
+    rubric: {
+      rubricVersion: '1.0.0',
+      passingThreshold: 75,
+      mustHaveClaims: [
+        {
+          id: 'mlops-ext-l1-c1',
+          label: 'Configure `startupProbe` to protect slow model loading from premature `livenessProbe` kills',
+          weight: 40,
+          requiredSpecificity: 'Fill blank 1 with `startupProbe` (sized > 90s budget, e.g., `failureThreshold: 30 * 5s = 150s`) so Kubelet disables `livenessProbe` until the 14GB weight load completes instead of triggering `CrashLoopBackOff`.',
+          expectedConcepts: ['startupProbe', 'livenessProbe', 'CrashLoopBackOff', 'slow startup', 'failureThreshold'],
+        },
+        {
+          id: 'mlops-ext-l1-c2',
+          label: 'Configure `readinessProbe` gated on actual VRAM load + dummy warmup inference',
+          weight: 45,
+          requiredSpecificity: 'Fill blank 2 with `readinessProbe` pointing to an endpoint that returns HTTP 200 ONLY after weights are loaded into VRAM and a synthetic warmup forward pass succeeds, keeping the pod out of Service endpoints until truly warm.',
+          expectedConcepts: ['readinessProbe', 'warmup', 'Service endpoints', '200', 'weights loaded', 'VRAM'],
+        },
+      ],
+      depthBonuses: [
+        {
+          id: 'mlops-ext-l1-b1',
+          label: 'Add `lifecycle.preStop` sleep + `terminationGracePeriodSeconds` + `maxUnavailable: 0` for graceful drain',
+          weight: 15,
+          requiredSpecificity: 'Add a `preStop` hook (e.g., `sleep 10`) so `kube-proxy`/ALB endpoint removal propagates before the app stops accepting connections, paired with `terminationGracePeriodSeconds` and `maxUnavailable: 0` rolling strategy.',
+          expectedConcepts: ['preStop', 'kube-proxy', 'terminationGracePeriodSeconds', 'maxUnavailable: 0', 'graceful drain', 'SIGTERM'],
+        },
+      ],
+      redFlags: [
+        {
+          id: 'mlops-ext-l1-rf1',
+          label: 'Uses `livenessProbe` to remove unready pods from traffic or deletes all probes completely',
+          triggerPatterns: [
+            'use livenessProbe to stop routing traffic while loading',
+            'just remove all Kubernetes probes so pods never restart',
+            'just check TCP port 8000 is open for readiness',
+          ],
+          penalty: -30,
+          hardScoreCap: 45,
+        },
+      ],
+      buzzwordTraps: ['just use blue-green everywhere', 'add more replicas blindly', 'increase ingress timeout'],
+    },
+    modelAnswer: {
+      summary:
+        'Use `startupProbe` to protect the 90-second weight load from `livenessProbe` kills, gate `readinessProbe` on completed VRAM load plus warmup inference, and add a `preStop` sleep to drain in-flight requests cleanly.',
+      fullAnswer:
+        'Fill blank 1 with `startupProbe` and blank 2 with `readinessProbe`. Because downloading 14GB of weights and compiling CUDA kernels takes up to 90 seconds, `startupProbe` disables `livenessProbe` during initialization so Kubelet does not kill the pod into `CrashLoopBackOff`. Meanwhile, `readinessProbe` must return 200 only after the model is resident in VRAM and a synthetic warmup inference pass has completed—never on bare TCP port open—so Kubernetes keeps the cold pod out of Service endpoints. Finally, pair `maxUnavailable: 0` with a `lifecycle.preStop` sleep (5–15 seconds) and sufficient `terminationGracePeriodSeconds` so `kube-proxy` and the load balancer finish removing terminating pods before `SIGTERM` closes sockets.',
+      keyElements: [
+        {
+          id: 'mlops-ext-l1-k1',
+          phrase: '`startupProbe` disables `livenessProbe` during initialization',
+          category: 'mechanism',
+          explanation: 'Prevents Kubelet from crash-looping large GPU models during cold weight loads.',
+        },
+        {
+          id: 'mlops-ext-l1-k2',
+          phrase: '`readinessProbe` must return 200 only after the model is resident in VRAM and a synthetic warmup inference pass has completed',
+          category: 'mechanism',
+          explanation: 'Eliminates 503 bursts and first-request JIT/CUDA latency spikes.',
+        },
+        {
+          id: 'mlops-ext-l1-k3',
+          phrase: '`lifecycle.preStop` sleep',
+          category: 'tradeoff',
+          explanation: 'Solves asynchronous endpoint-removal race conditions on old pods.',
+        },
+      ],
+    },
+  },
+  {
+    id: 'mlops-l2-kubectl-cuda-oom-nccl',
+    domainSlug: 'mlops',
+    topicSlug: 'gpu-orchestration',
+    topicName: 'GPU Infrastructure & Cost Ops',
+    level: 2,
+    title: 'Diagnosing Exit Code 137 & NCCL Watchdog Timeout on an 8x H100 Training Pod',
+    prompt:
+      'Your 8-GPU PyTorch DDP training job crashes at the first epoch boundary with Exit Code 137 on Rank 3, followed 10 minutes later by an NCCL watchdog timeout across the surviving ranks. Inspect the `kubectl describe pod` and rank logs, diagnose the root causes, and specify the Kubernetes and PyTorch fixes.',
+    constraints: [
+      'Must run 8 DDP ranks with `num_workers=8` DataLoader workers per rank',
+      'Zero `/dev/shm` bus errors, host RAM OOMKills, or 10-minute hung GPU billing waste',
+    ],
+    timeLimitSec: 60,
+    hint: 'Separate host RAM / `/dev/shm` exhaustion (`Exit Code 137`, `SIGBUS`) from GPU VRAM OOM, and trace why 7 healthy ranks hung for 600,000ms.',
+    diagram: {
+      kind: 'terminal-log',
+      title: 'kubectl describe pod train-ddp-0 + Distributed Rank Logs',
+      command: 'kubectl describe pod train-ddp-0 && kubectl logs train-ddp-0 --tail=6',
+      environment: 'eks-gpu-prod-us-west-2 (8x H100 80GB)',
+      lines: [
+        { level: 'highlight', text: 'State: Terminated | Reason: OOMKilled | Exit Code: 137 | GPU VRAM peak: 49.2 / 80.0 GiB' },
+        { level: 'warn', text: 'Mounts: /dev/shm -> default 64Mi | Pod Host RAM Limit: 128Gi (64 DataLoader workers active)' },
+        { ts: '04:12:08', level: 'error', text: '[Rank 3] RuntimeError: DataLoader worker (pid 1842) killed by signal: Bus error (SIGBUS - /dev/shm full)' },
+        { ts: '04:22:08', level: 'error', text: '[Rank 0] Watchdog caught collective operation timeout: WorkNCCL(OpType=ALLREDUCE) ran for 600000ms' },
+        { ts: '04:22:09', level: 'info', text: 'Env: TORCH_NCCL_ASYNC_ERROR_HANDLING=(unset) | pin_memory=True | prefetch_factor=4' },
+      ],
+      callout: 'GPU VRAM was only 61% used! Host /dev/shm (64Mi default) + host cgroup RAM killed Rank 3, stalling 7 H100s for 10 minutes.',
+    },
+    rubric: {
+      rubricVersion: '1.0.0',
+      passingThreshold: 75,
+      mustHaveClaims: [
+        {
+          id: 'mlops-ext-l2-c1',
+          label: 'Distinguish host cgroup RAM & `/dev/shm` exhaustion (Exit Code 137 / SIGBUS) from CUDA VRAM OOM',
+          weight: 45,
+          requiredSpecificity: 'Point to GPU VRAM at 49.2/80GB (healthy) while Kubernetes defaulted `/dev/shm` to 64Mi and host RAM hit its 128Gi limit across 64 DataLoader workers (`8 ranks * 8 workers * pin_memory=True * prefetch_factor=4`), causing `SIGBUS` and Linux OOMKiller Exit Code 137.',
+          expectedConcepts: ['Exit Code 137', '/dev/shm', '64Mi', 'SIGBUS', 'host RAM', 'not VRAM', 'DataLoader', 'cgroup'],
+        },
+        {
+          id: 'mlops-ext-l2-c2',
+          label: 'Fix `/dev/shm` via memory-backed `emptyDir`, right-size host RAM/workers, and enable fail-fast NCCL error handling',
+          weight: 40,
+          requiredSpecificity: 'Mount a dedicated `emptyDir` with `medium: Memory` (e.g., 32–64Gi) at `/dev/shm`, increase host RAM limits or reduce `prefetch_factor`/`num_workers`, and set `TORCH_NCCL_ASYNC_ERROR_HANDLING=1` (plus `torchrun` elastic control) so surviving ranks abort immediately instead of hanging 600s at `AllReduce`.',
+          expectedConcepts: ['emptyDir', 'medium: Memory', 'TORCH_NCCL_ASYNC_ERROR_HANDLING', 'AllReduce', 'prefetch_factor', 'fail fast', 'torchrun'],
+        },
+      ],
+      depthBonuses: [
+        {
+          id: 'mlops-ext-l2-b1',
+          label: 'Explain `emptyDir` memory counting against pod cgroup RAM limit or rank-0 checkpoint gather spikes',
+          weight: 15,
+          requiredSpecificity: 'Note that `emptyDir` (`medium: Memory`) tmpfs usage counts directly against the container\'s host memory cgroup limit (so host RAM limit must cover OS + `pin_memory` + `/dev/shm` + epoch checkpoint gather buffers).',
+          expectedConcepts: ['counts against cgroup', 'tmpfs', 'host memory limit', 'pin_memory', 'checkpoint gather'],
+        },
+      ],
+      redFlags: [
+        {
+          id: 'mlops-ext-l2-rf1',
+          label: 'Treats Exit Code 137 as CUDA VRAM OOM and suggests activation checkpointing or raising NCCL timeout',
+          triggerPatterns: [
+            'Exit Code 137 is CUDA out of memory so shrink batch size',
+            'enable gradient checkpointing to fix SIGBUS',
+            'increase NCCL timeout from 10 minutes to 30 minutes',
+          ],
+          penalty: -35,
+          hardScoreCap: 40,
+        },
+      ],
+      buzzwordTraps: ['switch to DeepSpeed blindly', 'upgrade GPUs to B200', 'use Ray'],
+    },
+    modelAnswer: {
+      summary:
+        'GPU VRAM is healthy at 49.2/80GB; Exit Code 137 and SIGBUS come from Kubernetes\' 64Mi `/dev/shm` default and 128Gi host RAM exhaustion across 64 DataLoader workers. Mount a memory-backed `emptyDir`, raise host RAM, and set `TORCH_NCCL_ASYNC_ERROR_HANDLING=1`.',
+      fullAnswer:
+        'This is a host-memory and shared-memory failure, not a CUDA VRAM OOM—GPU memory peaked at only 49.2 of 80GB. Kubernetes defaults `/dev/shm` to 64Mi, so 8 DDP ranks × 8 DataLoader workers with `pin_memory=True` and `prefetch_factor=4` immediately fill shared memory (triggering `SIGBUS`) and blow past the 128Gi host cgroup limit (triggering Linux OOMKiller Exit Code 137 on Rank 3). Because DDP `AllReduce` is a synchronous barrier and async error handling was unset, the 7 surviving H100s sat idle for 10 minutes until the 600-second NCCL watchdog fired. Fix it by mounting an `emptyDir` with `medium: Memory` (e.g., 32–64Gi) at `/dev/shm`, raising pod host RAM limits (remembering that tmpfs `/dev/shm` counts toward the pod cgroup limit) while tuning `prefetch_factor`, and enabling `TORCH_NCCL_ASYNC_ERROR_HANDLING=1` with `torchrun` so peer deaths fail fast instead of wasting GPU hours.',
+      keyElements: [
+        {
+          id: 'mlops-ext-l2-k1',
+          phrase: 'Kubernetes defaults `/dev/shm` to 64Mi',
+          category: 'mechanism',
+          explanation: 'Directly explains the DataLoader `SIGBUS` crash.',
+        },
+        {
+          id: 'mlops-ext-l2-k2',
+          phrase: 'Linux OOMKiller Exit Code 137',
+          category: 'concept',
+          explanation: 'Separates host cgroup RAM OOM from GPU VRAM OOM.',
+        },
+        {
+          id: 'mlops-ext-l2-k3',
+          phrase: '`emptyDir` with `medium: Memory`',
+          category: 'mechanism',
+          explanation: 'Exact Kubernetes manifest fix for shared-memory IPC.',
+        },
+        {
+          id: 'mlops-ext-l2-k4',
+          phrase: '`TORCH_NCCL_ASYNC_ERROR_HANDLING=1`',
+          category: 'tradeoff',
+          explanation: 'Eliminates 10-minute idle H100 billing waste on rank failures.',
+        },
+      ],
+    },
+  },
+  {
+    id: 'mlops-l3-triton-dynamic-batch-trace',
+    domainSlug: 'mlops',
+    topicSlug: 'serving-scaling',
+    topicName: 'Model Serving & Autoscaling',
+    level: 3,
+    title: 'Optimizing Triton Dynamic Batching & H2D Transfer Stalls Under a 40ms SLA',
+    prompt:
+      'Your Triton Inference Server serving an ONNX vision-embedding model on an L4 GPU hits 114ms P99 latency during off-peak hours (40 RPS) despite actual GPU compute taking only 7ms. Inspect the Nsight / Triton trace waterfall and redesign the serving configuration to hit <40ms P99 at both low (40 RPS) and peak (1,200 RPS) traffic.',
+    constraints: [
+      'P99 end-to-end latency SLA: < 40ms across both 40 RPS off-peak and 1,200 RPS peak',
+      'Input tensor per request: 224×224×3 FP32 image batch (~600KB)',
+      'Must maintain >= 70% GPU utilization at peak without adding more GPUs',
+    ],
+    timeLimitSec: 90,
+    hint: 'Look at the three huge non-compute spans in the waterfall: 80ms batch queue delay, 16ms pageable H2D PCIe copy, and serial CPU image preprocessing on a single instance.',
+    diagram: {
+      kind: 'trace-capture',
+      title: 'Triton + Nsight Waterfall — Off-Peak 114ms P99 Breakdown (L4 GPU)',
+      serviceName: 'triton-embed-v2',
+      totalDurationMs: 114,
+      traceId: 'tr_8d4c3e20',
+      spans: [
+        {
+          id: 'root',
+          label: 'gRPC ModelInfer (batch assembled = 3)',
+          service: 'triton-server',
+          startMs: 0,
+          durationMs: 114,
+          depth: 0,
+          status: 'error',
+          detail: '2.8x over 40ms P99 SLA',
+        },
+        {
+          id: 'queue',
+          label: 'dynamic_batcher.queue_wait',
+          service: 'triton-scheduler',
+          startMs: 2,
+          durationMs: 80,
+          depth: 1,
+          status: 'blocked',
+          detail: 'max_queue_delay_microseconds=80000 waiting for preferred_batch_size=32',
+        },
+        {
+          id: 'preproc',
+          label: 'python_backend.resize_norm (CPU)',
+          service: 'triton-python',
+          startMs: 82,
+          durationMs: 9,
+          depth: 1,
+          status: 'warning',
+          detail: 'Serial PIL decode + float32 conversion',
+        },
+        {
+          id: 'h2d',
+          label: 'cudaMemcpy H2D (pageable host RAM)',
+          service: 'pcie-bus',
+          startMs: 91,
+          durationMs: 15,
+          depth: 1,
+          status: 'error',
+          detail: 'Synchronous pageable copy stalling compute stream',
+        },
+        {
+          id: 'kernel',
+          label: 'TensorRT / ONNX FP32 forward pass',
+          service: 'l4-gpu',
+          startMs: 106,
+          durationMs: 7,
+          depth: 1,
+          status: 'ok',
+          detail: 'GPU idle 93% of wall time!',
+        },
+      ],
+      callout: '80ms was wasted waiting for batch=32 at 40 RPS, and 15ms stalled on synchronous pageable H2D copies.',
+    },
+    rubric: {
+      rubricVersion: '1.0.0',
+      passingThreshold: 75,
+      mustHaveClaims: [
+        {
+          id: 'mlops-ext-l3-c1',
+          label: 'Tighten `max_queue_delay_microseconds` (e.g., 5–10ms) and add smaller `preferred_batch_size` tiers (`[4, 8, 16, 32]`)',
+          weight: 30,
+          requiredSpecificity: 'Lower `max_queue_delay_microseconds` from 80ms to ~5,000–10,000µs and include small preferred batch sizes (`[4, 8, 16, 32]`) so off-peak 40 RPS dispatches quickly within the 40ms SLA while peak 1,200 RPS naturally fills batches of 16–32.',
+          expectedConcepts: ['max_queue_delay_microseconds', '5ms', '10ms', 'preferred_batch_size', 'off-peak', 'peak'],
+        },
+        {
+          id: 'mlops-ext-l3-c2',
+          label: 'Eliminate H2D stalls with pinned memory, async CUDA streams, and multi-instance overlap (`instance_group` count >= 2)',
+          weight: 30,
+          requiredSpecificity: 'Enable pinned host memory (`pinned_memory_pool_byte_size`) and run `count: 2` GPU model instances (or async CUDA streams) so H2D/D2H PCIe transfers overlap with GPU compute kernels instead of serializing.',
+          expectedConcepts: ['pinned memory', 'async CUDA stream', 'overlap', 'instance_group', 'double buffering', 'PCIe'],
+        },
+        {
+          id: 'mlops-ext-l3-c3',
+          label: 'Accelerate compute & payload transfer via TensorRT FP16/INT8 + GPU/DALI preprocessing (send compressed JPEG/uint8)',
+          weight: 25,
+          requiredSpecificity: 'Compile ONNX to TensorRT FP16 (cutting kernel latency & VRAM bandwidth ~2–3x), move image decode/normalize onto GPU via NVIDIA DALI (or send uint8/JPEG instead of bloated FP32 tensors), and use CUDA Graphs to remove launch overhead.',
+          expectedConcepts: ['TensorRT', 'FP16', 'DALI', 'uint8', 'CUDA Graphs', 'preprocessing', 'FP32'],
+        },
+      ],
+      depthBonuses: [
+        {
+          id: 'mlops-ext-l3-b1',
+          label: 'Mention Triton `Model Analyzer` / `perf_analyzer` Pareto sweeps or `default_queue_policy` latency-bound shedding',
+          weight: 15,
+          requiredSpecificity: 'Cite running Triton `Model Analyzer` / `perf_analyzer` to empirically chart the latency-throughput Pareto frontier for `max_queue_delay` × `instance_group`, or configuring `default_queue_policy` max queue timeout to shed stale requests cleanly.',
+          expectedConcepts: ['Model Analyzer', 'perf_analyzer', 'Pareto', 'default_queue_policy', 'queue timeout'],
+        },
+      ],
+      redFlags: [
+        {
+          id: 'mlops-ext-l3-rf1',
+          label: 'Disables dynamic batching completely (`batch_size=1`) or raises `max_queue_delay` higher to improve utilization',
+          triggerPatterns: [
+            'disable dynamic batching and run batch size 1 at 1200 RPS',
+            'increase max_queue_delay to 200ms so batches reach 32',
+            'scale to 10 more L4 GPUs to fix the 80ms queue wait',
+          ],
+          penalty: -30,
+          hardScoreCap: 45,
+        },
+      ],
+      buzzwordTraps: ['switch to REST JSON instead of gRPC', 'add a Redis cache for unique images', 'use Kubernetes HPA on CPU'],
+    },
+    modelAnswer: {
+      summary:
+        'Cut `max_queue_delay_microseconds` from 80ms to 5–10ms with tiered `preferred_batch_size: [4, 8, 16, 32]`, enable pinned host memory + 2 overlapping `instance_group` streams to hide H2D copies, and compile to TensorRT FP16 with GPU DALI preprocessing.',
+      fullAnswer:
+        'The trace shows the L4 GPU is idle 93% of the time: 80ms is burned waiting for `preferred_batch_size=32` at 40 RPS, and 15ms stalls on synchronous pageable H2D copies. First, reduce `max_queue_delay_microseconds` to 5,000–10,000µs (5–10ms) and configure `preferred_batch_size: [4, 8, 16, 32]` so off-peak requests dispatch immediately under the 40ms SLA while peak 1,200 RPS naturally saturates batches of 16–32. Second, allocate Triton\'s pinned host memory pool and run `instance_group` `count: 2` with async CUDA streams so one instance\'s H2D transfer overlaps the other\'s compute kernel. Third, send compact uint8/JPEG inputs instead of 600KB FP32 arrays, offload resize/normalization onto the GPU with NVIDIA DALI, compile the model to TensorRT FP16 with CUDA Graphs, and validate the latency-throughput Pareto frontier with Triton `perf_analyzer`.',
+      keyElements: [
+        {
+          id: 'mlops-ext-l3-k1',
+          phrase: 'reduce `max_queue_delay_microseconds` to 5,000–10,000µs',
+          category: 'metric',
+          explanation: 'Immediately eliminates the 80ms off-peak batch-wait SLA breach.',
+        },
+        {
+          id: 'mlops-ext-l3-k2',
+          phrase: '`preferred_batch_size: [4, 8, 16, 32]`',
+          category: 'mechanism',
+          explanation: 'Adapts batch assembly seamlessly across 40 RPS off-peak and 1,200 RPS peak.',
+        },
+        {
+          id: 'mlops-ext-l3-k3',
+          phrase: 'pinned host memory pool and run `instance_group` `count: 2`',
+          category: 'mechanism',
+          explanation: 'Overlaps PCIe H2D copy latency with GPU kernel execution.',
+        },
+        {
+          id: 'mlops-ext-l3-k4',
+          phrase: 'TensorRT FP16 with CUDA Graphs',
+          category: 'tradeoff',
+          explanation: 'Maximizes L4 peak throughput so GPU utilization stays above 70% without adding hardware.',
+        },
+      ],
+    },
+  },
+  {
+    id: 'mlops-l4-feature-psi-drift-matrix',
+    domainSlug: 'mlops',
+    topicSlug: 'observability-drift',
+    topicName: 'Observability & Drift Detection',
+    level: 4,
+    title: 'Critiquing Online-vs-Offline Feature Store Skew & Silent TTL Eviction Cliff',
+    prompt:
+      'Your real-time loan-underwriting model uses Feast (Redis online store + Parquet offline store). Conversion dropped 18% overnight with zero HTTP 5xx errors. Inspect this Online-vs-Offline PSI Skew × Hour-After-Refresh matrix heatmap, diagnose the silent degradation mechanism, and redesign the feature platform.',
+    constraints: [
+      'Batch Spark job refreshes Redis online features once daily at 00:00 UTC',
+      'Redis cluster runs with `maxmemory-policy allkeys-lru` and feature `TTL = 6 hours`',
+      'Serving latency budget is 15ms; cannot query Parquet online',
+    ],
+    timeLimitSec: 120,
+    hint: 'Look at the sharp cliff at `T+6h` across batch features (`credit_age`, `avg_bal_30d`) where PSI jumps from `0.02` to `0.91`, while `tx_cnt_1h` (streaming Flink) stays healthy at `0.04`.',
+    diagram: {
+      kind: 'matrix-heatmap',
+      title: 'Online Redis vs Offline Parquet Feature PSI Skew × Hours Since Batch Sync',
+      xAxisLabel: 'Hours After 00:00 UTC Spark Sync',
+      yAxisLabel: 'Feast Feature',
+      colLabels: ['T+1h', 'T+4h', 'T+6h', 'T+12h', 'T+18h'],
+      rowLabels: ['credit_age', 'avg_bal_30d', 'dti_ratio', 'tx_cnt_1h (Flink)'],
+      values: [
+        [0.02, 0.03, 0.91, 0.94, 0.96],
+        [0.01, 0.02, 0.88, 0.92, 0.95],
+        [0.03, 0.04, 0.85, 0.89, 0.93],
+        [0.03, 0.04, 0.05, 0.04, 0.05],
+      ],
+      unit: 'PSI',
+      highlightCell: {
+        row: 0,
+        col: 2,
+        note: 'At T+6h, 6h TTL expires all daily batch features -> Feast returns nulls -> model silently imputes 0.0 (92% null rate!)',
+      },
+      callout: 'Daily batch job runs every 24h while Redis TTL was 6h—for 18 hours every day, batch features silently defaulted to 0.0!',
+    },
+    rubric: {
+      rubricVersion: '1.0.0',
+      passingThreshold: 78,
+      mustHaveClaims: [
+        {
+          id: 'mlops-ext-l4-c1',
+          label: 'Expose the 24h batch cadence vs 6h Redis TTL mismatch + silent zero/null imputation + `allkeys-lru` eviction hazard',
+          weight: 35,
+          requiredSpecificity: 'Identify that the Spark sync runs every 24h while Redis TTL expires batch features at `T+6h`, causing 18 hours/day of cache misses that Feast/the serving layer silently imputes to `0.0`/default with HTTP 200 (also flagging `allkeys-lru` silently evicting cold-user features under memory pressure).',
+          expectedConcepts: ['24h', '6h TTL', 'T+6h', 'silent null', 'impute 0', 'allkeys-lru', 'HTTP 200'],
+        },
+        {
+          id: 'mlops-ext-l4-c2',
+          label: 'Fix feature store lifecycle: align TTL >= 2–3× refresh cadence (`48–72h`), separate namespaces, and switch to `noeviction` + memory alerts',
+          weight: 30,
+          requiredSpecificity: 'Set batch feature TTLs strictly longer than the refresh interval plus failure buffer (e.g., 48–72h for daily jobs), isolate critical features from `allkeys-lru` using `noeviction` (with headroom monitoring/sharding) or DynamoDB/Bigtable durable online store, and enforce explicit freshness metadata checks.',
+          expectedConcepts: ['48-72h TTL', '2x refresh', 'noeviction', 'DynamoDB', 'Bigtable', 'freshness metadata', 'failure buffer'],
+        },
+        {
+          id: 'mlops-ext-l4-c3',
+          label: 'Add runtime missing-feature circuit breakers, inference-time feature logging, and automated parity monitors',
+          weight: 20,
+          requiredSpecificity: 'Log the exact hydrated feature vector at inference time (write-ahead async log) to compare continuously against offline definitions, alert on sudden null-rate/default-imputation spikes (>2%), and trip a circuit breaker / conservative fallback policy instead of scoring garbage zero-filled vectors.',
+          expectedConcepts: ['inference-time logging', 'null-rate alert', 'circuit breaker', 'fallback', 'parity monitor', 'zero-filled'],
+        },
+      ],
+      depthBonuses: [
+        {
+          id: 'mlops-ext-l4-b1',
+          label: 'Address atomic versioned key swapping (`vN` prefix) or Feast `FeatureView` entity staleness flags',
+          weight: 15,
+          requiredSpecificity: 'Mention checking Feast\'s `FieldStatus` (`PRESENT` vs `NOT_FOUND` vs `OUTSIDE_MAX_AGE`) explicitly before model invocation, or writing batch materializations under versioned namespaces so partial Spark job failures never wipe yesterday\'s valid snapshot.',
+          expectedConcepts: ['OUTSIDE_MAX_AGE', 'NOT_FOUND', 'FieldStatus', 'versioned namespace', 'partial failure'],
+        },
+      ],
+      redFlags: [
+        {
+          id: 'mlops-ext-l4-rf1',
+          label: 'Recommends retraining the model on zero-filled vectors or querying Parquet directly during live underwriting',
+          triggerPatterns: [
+            'retrain the model with zeros so it handles expired TTLs',
+            'query Parquet S3 directly on Redis cache miss inside the 15ms SLA',
+            'keep allkeys-lru and just increase model threshold',
+          ],
+          penalty: -35,
+          hardScoreCap: 45,
+        },
+      ],
+      buzzwordTraps: ['add Prometheus blindly', 'switch to GraphQL', 'use Kubernetes autoscaling'],
+    },
+    modelAnswer: {
+      summary:
+        'A 6-hour Redis TTL paired with a 24-hour Spark sync wiped batch features at `T+6h` for 18 hours daily, while silent zero-imputation masked it behind HTTP 200s; set TTL >= 48–72h on a `noeviction` or durable store, check Feast `FieldStatus`, and log hydrated features.',
+      fullAnswer:
+        'The matrix pinpoints a classic silent serving failure: `tx_cnt_1h` from Flink stays healthy at PSI 0.04, while all three daily Spark batch features jump from PSI 0.02 to >0.85 exactly at `T+6h`. Because the batch job runs every 24 hours while Redis TTL was 6 hours, every batch feature expired for 18 hours a day—and `allkeys-lru` further risks evicting long-tail users under memory pressure—yet the serving wrapper silently imputed missing values to `0.0` and returned HTTP 200. Fix the lifecycle by setting batch TTLs to at least 2–3× the refresh cadence (48–72 hours) to survive missed runs, replacing `allkeys-lru` with `noeviction` plus capacity alerts (or a durable low-latency online store like DynamoDB/Bigtable), and inspecting Feast\'s explicit `FieldStatus` (`NOT_FOUND` / `OUTSIDE_MAX_AGE`). Finally, add async inference-time feature logging, alert immediately on null-rate or PSI spikes, and trip a circuit breaker to a safe fallback policy whenever required feature completeness drops.',
+      keyElements: [
+        {
+          id: 'mlops-ext-l4-k1',
+          phrase: 'batch job runs every 24 hours while Redis TTL was 6 hours',
+          category: 'mechanism',
+          explanation: 'Directly explains the sharp T+6h PSI cliff across all three batch features.',
+        },
+        {
+          id: 'mlops-ext-l4-k2',
+          phrase: 'silently imputed missing values to `0.0`',
+          category: 'concept',
+          explanation: 'Explains why conversion fell 18% with zero HTTP 5xx alerts.',
+        },
+        {
+          id: 'mlops-ext-l4-k3',
+          phrase: 'setting batch TTLs to at least 2–3× the refresh cadence (48–72 hours)',
+          category: 'mechanism',
+          explanation: 'Builds operational buffer for late or retried batch materialization jobs.',
+        },
+        {
+          id: 'mlops-ext-l4-k4',
+          phrase: 'inspecting Feast\'s explicit `FieldStatus`',
+          category: 'tradeoff',
+          explanation: 'Turns silent missing-data corruption into an explicit, circuit-breakable signal.',
+        },
+      ],
+    },
+    followUpPrompt:
+      'If your Spark backfill job fails at 00:00 UTC and succeeds 36 hours later, how do you prevent partial writes from mixing stale `credit_age` with fresh `avg_bal_30d` for the same borrower?',
+  },
+  {
+    id: 'mlops-l5-nccl-straggler-gpu-warroom',
+    domainSlug: 'mlops',
+    topicSlug: 'gpu-orchestration',
+    topicName: 'GPU Infrastructure & Cost Ops',
+    level: 5,
+    title: 'War-Room: Single Degraded GPU Node Collapsing 64-GPU Distributed Training MFU to 11%',
+    prompt:
+      'Your $180k/week 64-GPU (8 nodes × 8 A100) pretraining run suddenly dropped from 48% MFU to 11% MFU with zero pod crashes or alerts firing. Inspect the distributed step trace waterfall, run war-room triage to pinpoint the straggler node, recover training with minimal lost progress, and build automated cluster health governance.',
+    constraints: [
+      '64 GPUs running synchronous FSDP / ZeRO-3 over InfiniBand/NVLink',
+      'Checkpoints are currently written only every 2 hours (~12,000 steps lost if hard-killed)',
+      'Cloud provider bills $240/hr for the 64-GPU reservation; downtime must be minimized',
+    ],
+    timeLimitSec: 150,
+    hint: 'Compare `Node-01..07` backward compute (110ms) and `AllReduce` stall (418ms blocked) against `Node-04 GPU-6` (528ms compute/NVLink retries, thermal throttle, ECC errors).',
+    diagram: {
+      kind: 'trace-capture',
+      title: 'PyTorch Profiler + NCCL Trace — 64-GPU Step Straggler Collapse',
+      serviceName: 'fsdp-pretrain-64gpu',
+      totalDurationMs: 620,
+      traceId: 'tr_cc701f9a',
+      spans: [
+        {
+          id: 'step-root',
+          label: 'Train Step #48,912 (64-GPU FSDP)',
+          service: 'torch-ddp',
+          startMs: 0,
+          durationMs: 620,
+          depth: 0,
+          status: 'error',
+          detail: 'MFU collapsed 48% -> 11% (4.3x slowdown)',
+        },
+        {
+          id: 'healthy-fwd',
+          label: 'Nodes 1-3,5-8 (63 GPUs): Fwd + Bwd',
+          service: 'healthy-ranks',
+          startMs: 10,
+          durationMs: 112,
+          depth: 1,
+          status: 'ok',
+          detail: 'Normal 112ms compute @ 1410 MHz',
+        },
+        {
+          id: 'healthy-wait',
+          label: '63 Healthy GPUs: ncclAllReduce_barrier_wait',
+          service: 'infiniband-nccl',
+          startMs: 122,
+          durationMs: 422,
+          depth: 1,
+          status: 'blocked',
+          detail: '63 GPUs sitting 0% SM util waiting on Rank 30!',
+        },
+        {
+          id: 'straggler',
+          label: 'Node-04 GPU-6 (Rank 30): Bwd + NVLink Retry',
+          service: 'node-04-a100',
+          startMs: 10,
+          durationMs: 534,
+          depth: 1,
+          status: 'error',
+          detail: 'Clock throttled 480MHz (92C) | DCGM Xid 74 / NVLink replay errors',
+        },
+        {
+          id: 'opt',
+          label: 'AdamW Optimizer Step (All 64 Ranks)',
+          service: 'torch-ddp',
+          startMs: 546,
+          durationMs: 68,
+          depth: 1,
+          status: 'ok',
+          detail: 'Resumes only after straggler finishes',
+        },
+      ],
+      callout: 'A single grey-failing GPU (Node-04 GPU-6, Xid 74 + 480MHz thermal throttle) stalls all 63 healthy GPUs for 422ms every step.',
+    },
+    rubric: {
+      rubricVersion: '1.0.0',
+      passingThreshold: 78,
+      mustHaveClaims: [
+        {
+          id: 'mlops-ext-l5-c1',
+          label: 'Diagnose synchronous collective straggler amplification (grey failure on Node-04 GPU-6 stalling 63 GPUs)',
+          weight: 30,
+          requiredSpecificity: 'Identify Node-04 GPU-6 (Rank 30) suffering hardware grey failure (thermal throttling to 480MHz + DCGM Xid 74 NVLink/ECC errors), explaining why synchronous FSDP `AllReduce` amplifies one degraded GPU into a 4.3x slowdown across all 63 healthy GPUs without triggering crash alerts.',
+          expectedConcepts: ['grey failure', 'straggler', 'Node-04', 'Xid 74', 'thermal throttle', 'NVLink', 'AllReduce', '63 GPUs'],
+        },
+        {
+          id: 'mlops-ext-l5-c2',
+          label: 'Execute safe war-room recovery: trigger on-demand checkpoint, drain/cordon Node-04, replace with hot spare',
+          weight: 30,
+          requiredSpecificity: 'Before killing the job, send a graceful checkpoint signal (e.g., `SIGUSR1` / async checkpoint flush) so the last 2 hours of training aren\'t lost, confirm hardware fault via `dcgmi diag` / `nvidia-smi -q`, cordon/taint & drain `Node-04` for cloud replacement, and resume from checkpoint on a healthy spare node (or 7-node elastic topology).',
+          expectedConcepts: ['trigger checkpoint', 'SIGUSR1', 'cordon', 'taint', 'dcgmi', 'nvidia-smi', 'hot spare', 'resume'],
+        },
+        {
+          id: 'mlops-ext-l5-c3',
+          label: 'Build automated GPU health governance (pre-flight NCCL/DCGM tests, per-rank step-time skew alerts, async frequent checkpointing)',
+          weight: 25,
+          requiredSpecificity: 'Deploy NVIDIA Node Problem Detector / DCGM Exporter auto-cordoning on Xid/ECC/throttle events, run pre-flight `nccl-tests` (`all_reduce_perf`) & DCGM Level-3 diagnostics before admitting nodes, alert on per-rank `AllReduce` wait skew / MFU drop, and adopt asynchronous background checkpointing every 15–30 minutes.',
+          expectedConcepts: ['Node Problem Detector', 'DCGM Exporter', 'pre-flight', 'nccl-tests', 'async checkpointing', 'step-time skew', 'auto-cordon'],
+        },
+      ],
+      depthBonuses: [
+        {
+          id: 'mlops-ext-l5-b1',
+          label: 'Cite TorchElastic / Kubernetes Kueue / Slurm automated requeue or NVLink vs PCIe fallback topology detection',
+          weight: 15,
+          requiredSpecificity: 'Mention automating fault-tolerant restart onto warm spare nodes via `torchrun`/TorchElastic + Kubernetes Kueue (or Slurm health epilog/prolog) and checking `nvidia-smi topo -m` / `NCCL_DEBUG=INFO` to ensure InfiniBand/NVLink didn\'t silently fall back to PCIe/TCP.',
+          expectedConcepts: ['TorchElastic', 'Kueue', 'warm spare', 'nvidia-smi topo', 'InfiniBand', 'PCIe fallback'],
+        },
+      ],
+      redFlags: [
+        {
+          id: 'mlops-ext-l5-rf1',
+          label: 'Hard-kills the cluster immediately losing 2 hours of compute or switches to asynchronous SGD without addressing the broken GPU',
+          triggerPatterns: [
+            'kill -9 the job immediately and restart on the exact same nodes',
+            'just increase learning rate to compensate for 11% MFU',
+            'ignore Xid 74 errors because the pod did not crash',
+          ],
+          penalty: -35,
+          hardScoreCap: 40,
+        },
+      ],
+      buzzwordTraps: ['switch to FP8 to go faster', 'tune batch size blindly', 'add more DataLoader workers'],
+    },
+    modelAnswer: {
+      summary:
+        'Node-04 GPU-6 is in hardware grey failure (480MHz thermal throttle + Xid 74 NVLink errors), stalling 63 healthy GPUs at synchronous FSDP `AllReduce`; flush an on-demand checkpoint first, cordon/replace Node-04, and automate DCGM/pre-flight NCCL health checks.',
+      fullAnswer:
+        'This is a classic distributed grey failure: nothing crashed, yet Node-04 GPU-6 (Rank 30) is thermally throttled to 480MHz with DCGM Xid 74 NVLink replay errors, taking 534ms per backward pass. Because FSDP `AllReduce` is a synchronous collective barrier, all 63 healthy GPUs sit idle for 422ms every step, collapsing MFU from 48% to 11%. In the war room, do NOT `kill -9` immediately and throw away 2 hours of compute: trigger an on-demand graceful checkpoint flush (`SIGUSR1` / checkpoint hook), verify the fault via `dcgmi diag` and `nvidia-smi -q`, cordon and taint Node-04 for cloud hardware replacement, and resume cleanly on a warm spare node via `torchrun`/TorchElastic. Permanently, deploy NVIDIA DCGM Exporter with Kubernetes Node Problem Detector to auto-cordon nodes on Xid, uncorrectable ECC, or clock throttling, run pre-flight `nccl-tests` (`all_reduce_perf`) before scheduling jobs, alert on per-rank collective wait skew and MFU drops, and move to asynchronous background checkpointing every 15–20 minutes.',
+      keyElements: [
+        {
+          id: 'mlops-ext-l5-k1',
+          phrase: 'classic distributed grey failure',
+          category: 'concept',
+          explanation: 'Names the failure class where degraded hardware slows the entire cluster without crashing.',
+        },
+        {
+          id: 'mlops-ext-l5-k2',
+          phrase: 'trigger an on-demand graceful checkpoint flush',
+          category: 'tradeoff',
+          explanation: 'Preserves up to 2 hours of 64-GPU training compute before evicting the bad node.',
+        },
+        {
+          id: 'mlops-ext-l5-k3',
+          phrase: 'cordon and taint Node-04 for cloud hardware replacement',
+          category: 'mechanism',
+          explanation: 'Prevents the scheduler from immediately rescheduling onto the exact same broken A100.',
+        },
+        {
+          id: 'mlops-ext-l5-k4',
+          phrase: 'pre-flight `nccl-tests` (`all_reduce_perf`)',
+          category: 'mechanism',
+          explanation: 'Catches degraded NVLink/InfiniBand fabrics before burning $240/hr training runs.',
+        },
+      ],
+    },
+    followUpPrompt:
+      'When switching from 2-hour synchronous checkpoints to 15-minute asynchronous checkpoints on a 70B-parameter FSDP model, how do you prevent host RAM OOMs and S3/Lustre I/O contention from slowing down training steps?',
+  },
+];
