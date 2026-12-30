@@ -270,7 +270,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       updatedUser = {
         id: currentUser?.id ?? `guest_${Date.now()}`,
-        displayName: payload.displayName ?? currentUser?.displayName ?? 'Vivavo Candidate',
+        displayName: payload.displayName ?? currentUser?.displayName ?? 'VivaVoce Candidate',
         email: currentUser?.email ?? null,
         targetRole: payload.targetRole,
         targetDomains: payload.targetDomains,

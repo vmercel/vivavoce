@@ -293,7 +293,7 @@ export default function DomainsExplorerScreen() {
         <Pressable
           onPress={() => openUpgradeModal(billing.nextLockedLevel)}
           accessibilityRole="button"
-          accessibilityLabel="Open Vivavo Pro and Invite Bonus Points modal"
+          accessibilityLabel="Open VivaVoce Pro and Invite Bonus Points modal"
           style={({ pressed }) => [
             styles.accessStrip,
             {
@@ -321,7 +321,7 @@ export default function DomainsExplorerScreen() {
               numberOfLines={1}
             >
               {isPro
-                ? 'Vivavo Pro · All Levels L1–L5 Unlocked'
+                ? 'VivaVoce Pro · All Levels L1–L5 Unlocked'
                 : billing.nextLockedLevel
                   ? `Free · L1${billing.unlockedMaxLevel > 1 ? `–L${billing.unlockedMaxLevel}` : ''} Free · ${billing.bonusPoints} Bonus Pts · Unlock L${billing.nextLockedLevel}`
                   : `Free · L1–L5 Unlocked · ${billing.bonusPoints} Bonus Pts`}

@@ -180,7 +180,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
       setAuthError(
         err instanceof Error
           ? err.message
-          : 'Could not connect to Vivavo API. Verify API URL is running.'
+          : 'Could not connect to VivaVoce API. Verify API URL is running.'
       );
     } finally {
       setLoggingIn(false);
@@ -329,14 +329,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
             onClick={onBackToLanding}
             style={{ marginBottom: 14, paddingLeft: 0 }}
           >
-            <ArrowLeft size={14} /> Back to Vivavo Landing
+            <ArrowLeft size={14} /> Back to VivaVoce Landing
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 10 }}>
-            <img src="./icons/icon-192.png" alt="Vivavo" className="brand-icon" />
+            <img src="./icons/icon-192.png" alt="VivaVoce" className="brand-icon" />
             <div>
               <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 22 }}>
-                Vivavo Admin Portal
+                VivaVoce Admin Portal
               </h1>
               <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                 Curriculum Refinement · Skill Generator · Grader Lab
@@ -347,7 +347,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
           <form onSubmit={handleLogin} style={{ display: 'grid', gap: 13, marginTop: 18 }}>
             <div>
               <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', marginBottom: 5 }}>
-                VIVAVO API BASE URL
+                VIVAVOCE API BASE URL
               </label>
               <input
                 className="input"
@@ -418,10 +418,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
       {/* Sidebar */}
       <aside className="admin-sidebar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="./icons/icon-192.png" alt="Vivavo" className="brand-icon" />
+          <img src="./icons/icon-192.png" alt="VivaVoce" className="brand-icon" />
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16 }}>
-              Vivavo Admin
+              VivaVoce Admin
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#06e5c3' }}>
               CONTROL PLANE

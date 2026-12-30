@@ -79,7 +79,7 @@ export function VivavoLogoMark({
           source={VIVAVO_ICON_SOURCE}
           style={{ width: size, height: size, borderRadius: radius }}
           resizeMode="cover"
-          accessibilityLabel="Vivavo logo"
+          accessibilityLabel="VivaVoce logo"
         />
       </View>
     </View>
@@ -102,7 +102,7 @@ export function VivavoBrandLockup({
     <View style={[styles.lockupRow, style]}>
       <VivavoLogoMark size={size} showGlow />
       <View style={styles.lockupTextCol}>
-        <Text style={styles.lockupWordmark}>VIVAVO</Text>
+        <Text style={styles.lockupWordmark}>VIVAVOCE</Text>
         {showTagline ? (
           <Text style={styles.lockupTagline}>SPEAK IT RIGHT · EARN THE BAR</Text>
         ) : null}
@@ -185,12 +185,12 @@ export function VivavoLaunchSplash({ isAppReady }: { isAppReady: boolean }) {
           source={VIVAVO_SPLASH_SOURCE}
           style={styles.splashLogoImg}
           resizeMode="contain"
-          accessibilityLabel="Vivavo splash logo"
+          accessibilityLabel="VivaVoce splash logo"
         />
       </Animated.View>
 
       <Animated.View style={[styles.splashBrandText, textAnimStyle]}>
-        <Text style={styles.splashWordmark}>VIVAVO</Text>
+        <Text style={styles.splashWordmark}>VIVAVOCE</Text>
         <Text style={styles.splashTagline}>SPEAK IT RIGHT · EARN THE BAR</Text>
       </Animated.View>
     </Animated.View>

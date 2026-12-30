@@ -108,7 +108,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const handleStoreClick = (store: 'App Store (iOS)' | 'Google Play (Android)') => {
     setStoreToast(
-      `${store} release package (com.vivavo.app) is staged for store review. Install the Vivavo PWA right now or build locally via Expo!`
+      `${store} release package (com.vivavoce.app) is queued for App Store review. Install the VivaVoce PWA right now or run the Expo iOS build!`
     );
     window.setTimeout(() => setStoreToast(null), 5000);
   };
@@ -197,8 +197,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <header className="navbar">
         <div className="container nav-inner">
           <a href="#top" className="brand-lockup">
-            <img src="./icons/icon-192.png" alt="Vivavo" className="brand-icon" />
-            <span>Vivavo</span>
+            <img src="./icons/icon-192.png" alt="VivaVoce" className="brand-icon" />
+            <span>VivaVoce</span>
             <span className="brand-pill">BAR RAISER</span>
           </a>
 
@@ -219,7 +219,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <Shield size={14} /> Admin Portal
             </button>
             <a href="#download" className="btn btn-primary btn-sm">
-              Get Vivavo <ArrowRight size={14} />
+              Get VivaVoce <ArrowRight size={14} />
             </a>
           </div>
         </div>
@@ -263,7 +263,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Speak it right. <span className="gradient-text">Earn the bar.</span>
             </h1>
             <p className="hero-copy">
-              Vivavo trains engineers to master real production systems—and defend them aloud under
+              VivaVoce trains engineers to master real production systems—and defend them aloud under
               Bar-Raiser scrutiny. Swipe through interactive traces, vector math diagrams, and
               code-cloze slides, then answer by voice against a strict rubric + articulation engine
               that never hands out free points.
@@ -339,7 +339,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Real production traces & textbook vector diagrams—never static walls of text.
             </h2>
             <p className="section-desc">
-              Every Vivavo lesson is anchored to a domain-authentic artifact: interactive Bad ⇄ Fixed
+              Every VivaVoce lesson is anchored to a domain-authentic artifact: interactive Bad ⇄ Fixed
               latency waterfalls, animated neural architectures with real mathematical equations,
               production terminal logs, and executable code comparisons with explicit runtime outputs.
             </p>
@@ -362,7 +362,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </h2>
             <p className="section-desc">
               Passive flashcards fool you into recognizing terms without being able to explain them
-              in an interview room. Vivavo forces active recall, strict claim verification, and
+              in an interview room. VivaVoce forces active recall, strict claim verification, and
               spoken articulation mastery.
             </p>
           </div>
@@ -412,7 +412,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 2. Strict 9-Guardrail Voice & Articulation Grader
               </h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                Most LLMs grade lazily. Vivavo enforces an 85/15 rubric ceiling, buzzword-soup traps,
+                Most LLMs grade lazily. VivaVoce enforces an 85/15 rubric ceiling, buzzword-soup traps,
                 critical red-flag hard caps, and 5-dimension communication scoring (articulation
                 clarity, STT slip inference, fillers, cadence, and executive confidence).
               </p>
@@ -738,7 +738,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="glass-card pricing-card featured">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, color: '#06e5c3' }}>
-                  <Crown size={17} /> VIVAVO PRO
+                  <Crown size={17} /> VIVAVOCE PRO
                 </span>
                 <span className="brand-pill">MOST POPULAR</span>
               </div>
@@ -764,7 +764,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 $5 <span style={{ fontSize: 14, color: 'var(--text-muted)', fontWeight: 500 }}>/ month</span>
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10, fontSize: 14, color: '#cbd5e1' }}>
-                <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#a78bfa" /> Everything in Vivavo Pro</li>
+                <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#a78bfa" /> Everything in VivaVoce Pro</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#a78bfa" /> Priority Multi-Model LLM Grading</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#a78bfa" /> Priority Domain Proposal Voting</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#a78bfa" /> Verified Interview Readiness Exports</li>
@@ -796,7 +796,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Ready to defend your architecture out loud?
               </h2>
               <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 15 }}>
-                Download Vivavo on iOS & Android or install the Web PWA in one tap.
+                Download VivaVoce on iOS & Android or install the Web PWA in one tap.
               </p>
             </div>
             <div className="store-row">
@@ -837,8 +837,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <img src="./icons/icon-192.png" alt="Vivavo" style={{ width: 24, height: 24, borderRadius: 6 }} />
-              <span>© {new Date().getFullYear()} Vivavo · Speak it right. Earn the bar.</span>
+              <img src="./icons/icon-192.png" alt="VivaVoce" style={{ width: 24, height: 24, borderRadius: 6 }} />
+              <span>© {new Date().getFullYear()} VivaVoce · Speak it right. Earn the bar.</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
               <a href="#diagrams">Diagrams</a>

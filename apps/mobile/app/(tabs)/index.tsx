@@ -441,7 +441,7 @@ export default function HomeDojoScreen() {
             haptics.tick();
             setUpgradeModalOpen(true);
           }}
-          accessibilityLabel="Open Invite Friends and Vivavo Pro Access modal"
+          accessibilityLabel="Open Invite Friends and VivaVoce Pro Access modal"
         >
           <View style={styles.inviteRow}>
             <View
@@ -468,7 +468,7 @@ export default function HomeDojoScreen() {
               <View style={styles.inviteTitleRow}>
                 <Text style={[styles.inviteTitle, { color: colors.text }]} numberOfLines={1}>
                   {isPro
-                    ? 'Vivavo Pro · All Levels Unlocked'
+                    ? 'VivaVoce Pro · All Levels Unlocked'
                     : 'Invite Friends · +250 Pts → Unlock L2–L5 Free'}
                 </Text>
               </View>

@@ -34,7 +34,7 @@ export default function NotFoundScreen() {
               { color: colors.textSecondary, textAlign: 'center' },
             ]}
           >
-            That Vivavo dojo path does not exist. Let’s take you back to your active training dashboard.
+            That VivaVoce dojo path does not exist. Let’s take you back to your active training dashboard.
           </Text>
           <AnimatedButton
             label="Return to Dojo"

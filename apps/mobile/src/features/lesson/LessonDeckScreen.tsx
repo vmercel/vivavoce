@@ -536,7 +536,7 @@ export function LessonDeckScreen({
     if (bookmarkedLessons.length === 0) return;
     haptics.buttonPress();
     const lines = [
-      `Vivavo Cheat Sheet — ${domain?.name ?? domainToken.label}`,
+      `VivaVoce Cheat Sheet — ${domain?.name ?? domainToken.label}`,
       '',
       ...bookmarkedLessons.map((item, idx) => {
         const concept = stripMarkdown(item.howToRead || item.factSummary);

@@ -180,7 +180,7 @@ export default function OnboardingScreen() {
                 Pick your battleground
               </Text>
               <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-                Select the technical domains you want Vivavo to calibrate for your voice drills.
+                Select the technical domains you want VivaVoce to calibrate for your voice drills.
               </Text>
             </View>
 
@@ -397,7 +397,7 @@ export default function OnboardingScreen() {
                 Calibrate your voice
               </Text>
               <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-                Vivavo grades spoken technical precision. Tap the orb and read the sample phrase aloud to test your mic.
+                VivaVoce grades spoken technical precision. Tap the orb and read the sample phrase aloud to test your mic.
               </Text>
             </View>
 

@@ -302,7 +302,7 @@ export default function LoginScreen() {
 
               <View style={styles.brandRow}>
                 <Text style={[TYPOGRAPHY.hero, styles.brandTitle, { color: colors.text }]}>
-                  Vivavo
+                  VivaVoce
                 </Text>
                 <View
                   style={[

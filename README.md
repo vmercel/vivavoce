@@ -1,6 +1,6 @@
-# Vivavo — Speak it right. Earn the bar.
+# VivaVoce — Speak it right. Earn the bar.
 
-**Vivavo** is an Expo-buildable **iOS & Android** app, **Fastify + Supabase** backend, and **installable Web PWA Landing Page & Admin Portal** built to train engineers to master real technical domains—and articulate them aloud under strict Bar-Raiser scrutiny.
+**VivaVoce** is an Expo-buildable **iOS & Android** app, **Fastify + Supabase** backend, and **installable Web PWA Landing Page & Admin Portal** built to train engineers to master real technical domains—and articulate them aloud under strict Bar-Raiser scrutiny.
 
 ---
 
@@ -76,7 +76,11 @@ pnpm build:web         # Production PWA bundle in apps/web/dist
 
 ---
 
-## CI/CD Workflows
+## CI/CD Workflows & Live Deployments
 
+- **Live Web PWA (Vercel Production):** `https://vivavoce-pi.vercel.app` (Admin Portal: `https://vivavoce-pi.vercel.app/#/admin`)
+- **Expo EAS Project:** `@marveldigital/vivavoce` (`com.vivavoce.app`)
 - **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)**: Runs on every push and pull request to `main` (`typecheck`, `content:validate`, `test`, and Web PWA `build`).
-- **[`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml)**: Builds `@vivavo/web` and deploys the installable PWA Landing Page & Admin Portal to GitHub Pages.
+- **[`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml)**: Builds `@vivavo/web` and deploys production to Vercel on push to `main` (and preview deployments on PRs).
+- **[`.github/workflows/ios-appstore.yml`](.github/workflows/ios-appstore.yml)**: Triggers EAS production iOS build & App Store Connect auto-submission (`workflow_dispatch`).
+- **[`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml)**: Optional GitHub Pages PWA backup deployment.

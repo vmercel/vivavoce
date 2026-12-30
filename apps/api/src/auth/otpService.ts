@@ -35,8 +35,8 @@ function buildBrandedOtpHtml(code: string, purpose: OtpPurpose, displayName?: st
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
   const headline =
     purpose === 'signup'
-      ? `Verify your Vivavo account`
-      : `Your Vivavo sign-in code`;
+      ? `Verify your VivaVoce account`
+      : `Your VivaVoce sign-in code`;
   const greeting = displayName ? `Hi ${displayName},` : 'Hi there,';
 
   return `
@@ -44,10 +44,10 @@ function buildBrandedOtpHtml(code: string, purpose: OtpPurpose, displayName?: st
 <html>
   <body style="margin:0;padding:32px 16px;background:#060913;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F8FAFC;">
     <div style="max-width:460px;margin:0 auto;background:#0E1424;border:1px solid rgba(148,163,184,0.2);border-radius:20px;padding:32px;">
-      <div style="font-size:12px;font-weight:800;letter-spacing:2.4px;color:#06E5C3;text-transform:uppercase;margin-bottom:8px;">VIVAVO · SPEAK IT RIGHT</div>
+      <div style="font-size:12px;font-weight:800;letter-spacing:2.4px;color:#06E5C3;text-transform:uppercase;margin-bottom:8px;">VIVAVOCE · SPEAK IT RIGHT</div>
       <h1 style="margin:0 0 12px;font-size:22px;color:#F8FAFC;">${headline}</h1>
       <p style="margin:0 0 22px;font-size:14px;line-height:21px;color:#A5B4CF;">
-        ${greeting} enter this 6-digit verification code in the Vivavo app to continue. No links required.
+        ${greeting} enter this 6-digit verification code in the VivaVoce app to continue. No links required.
       </p>
       <div style="background:#060913;border:1px solid rgba(6,229,195,0.45);border-radius:14px;padding:20px;text-align:center;margin-bottom:20px;">
         <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:8px;color:#06E5C3;">${spaced}</span>
@@ -132,9 +132,9 @@ export class EmailOtpService {
           body: JSON.stringify({
             from: env.resendFromEmail,
             to: [email],
-            subject: `${code} is your Vivavo verification code`,
+            subject: `${code} is your VivaVoce verification code`,
             html: buildBrandedOtpHtml(code, params.purpose, params.displayName),
-            text: `Your Vivavo verification code is ${code}. Enter this 6-digit code in the Vivavo app. It expires in 10 minutes.`,
+            text: `Your VivaVoce verification code is ${code}. Enter this 6-digit code in the VivaVoce app. It expires in 10 minutes.`,
           }),
           signal: AbortSignal.timeout(12_000),
         });

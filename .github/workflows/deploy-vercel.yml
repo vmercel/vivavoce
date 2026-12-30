@@ -1,0 +1,74 @@
+name: Deploy VivaVoce Web PWA to Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-vercel.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+  workflow_dispatch:
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    name: Build & Deploy Web PWA to Vercel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck & build @vivavo/web
+        run: pnpm --filter @vivavo/web typecheck && pnpm --filter @vivavo/web build
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel environment configuration
+        working-directory: apps/web
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+          else
+            vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+          fi
+
+      - name: Build Vercel output
+        working-directory: apps/web
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+          else
+            vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+          fi
+
+      - name: Deploy prebuilt bundle to Vercel
+        working-directory: apps/web
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}"
+          else
+            vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
+          fi

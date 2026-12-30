@@ -168,7 +168,7 @@ export default function ArenaScreen() {
           accessibilityRole="button"
           accessibilityLabel={
             isL5Locked
-              ? 'Unlock L5 Principal Boss Battles with Vivavo Pro or Invite Bonus'
+              ? 'Unlock L5 Principal Boss Battles with VivaVoce Pro or Invite Bonus'
               : 'Launch L5 Principal Boss Battle'
           }
           style={({ pressed }) => [
@@ -204,7 +204,7 @@ export default function ArenaScreen() {
               <Text style={styles.bossTitle}>L5 Principal Boss Battles</Text>
               <Text style={styles.bossDesc}>
                 {isL5Locked
-                  ? 'Unlock Principal war-room scenarios with Vivavo Pro ($2/mo) or earn Level 5 free via Invite Bonus Points.'
+                  ? 'Unlock Principal war-room scenarios with VivaVoce Pro ($2/mo) or earn Level 5 free via Invite Bonus Points.'
                   : 'High-stakes ambiguous production failures. Defend architecture trade-offs under 150s war-room pressure.'}
               </Text>
             </View>

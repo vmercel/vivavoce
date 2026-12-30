@@ -1,0 +1,49 @@
+name: VivaVoce iOS App Store Build & Submit
+
+on:
+  workflow_dispatch:
+    inputs:
+      auto_submit:
+        description: 'Automatically submit build to Apple App Store Connect (TestFlight / Review)'
+        type: boolean
+        default: true
+
+jobs:
+  eas-ios-release:
+    name: EAS Build & App Store Connect Submit (iOS)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Expo & EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck mobile app
+        run: pnpm --filter @vivavo/mobile typecheck
+
+      - name: Trigger EAS iOS Production Build & App Store Submit
+        working-directory: apps/mobile
+        run: |
+          if [ "${{ inputs.auto_submit }}" = "true" ]; then
+            eas build --platform ios --profile production --auto-submit --non-interactive --no-wait
+          else
+            eas build --platform ios --profile production --non-interactive --no-wait
+          fi

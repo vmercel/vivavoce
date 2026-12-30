@@ -125,8 +125,8 @@ export function UpgradeModal({
     haptics.buttonPress();
     try {
       await Share.share({
-        title: 'Join me on Vivavo — Voice-First Tech Interview Dojo',
-        message: `Level up your Python, ML, Data Science, MLOps & GenAI interview answers with strict voice grading on Vivavo! Use my invite code ${billing.referralCode} for +${billing.pointsPerInvite} bonus points toward unlocking L2–L5 drills free.`,
+        title: 'Join me on VivaVoce — Voice-First Tech Interview Dojo',
+        message: `Level up your Python, ML, Data Science, MLOps & GenAI interview answers with strict voice grading on VivaVoce! Use my invite code ${billing.referralCode} for +${billing.pointsPerInvite} bonus points toward unlocking L2–L5 drills free.`,
       });
     } catch {
       // User dismissed share sheet
@@ -240,7 +240,7 @@ export function UpgradeModal({
           tone: 'success',
           message:
             tier === 'pro'
-              ? 'Welcome to Vivavo Pro ($2/mo)! All Levels L1–L5 are now unlocked.'
+              ? 'Welcome to VivaVoce Pro ($2/mo)! All Levels L1–L5 are now unlocked.'
               : 'Welcome to Career Accelerator ($5/mo)! All L1–L5 War-Rooms unlocked.',
         });
       }
@@ -315,7 +315,7 @@ export function UpgradeModal({
                 >
                   <Crown size={14} color={colors.primary} strokeWidth={2.5} />
                   <Text style={[styles.crownPillText, { color: colors.primary }]}>
-                    VIVAVO ACCESS
+                    VIVAVOCE ACCESS
                   </Text>
                 </View>
                 <Text style={[styles.modalTitle, { color: colors.text }]}>
@@ -367,7 +367,7 @@ export function UpgradeModal({
                       Level {lockedLevelContext} ({lockedMeta?.name ?? 'Advanced'}) is Locked
                     </Text>
                     <Text style={[styles.contextSub, { color: colors.textSecondary }]}>
-                      Level 2+ unlocked with Vivavo Pro ($2/mo) or free via Invite Bonus Points.
+                      Level 2+ unlocked with VivaVoce Pro ($2/mo) or free via Invite Bonus Points.
                     </Text>
                   </View>
                 </View>
@@ -419,7 +419,7 @@ export function UpgradeModal({
                         <Text style={[styles.activeProTitle, { color: colors.text }]}>
                           {billing.tier === 'team'
                             ? 'Career Accelerator Active ($5/mo)'
-                            : 'Vivavo Pro Active ($2/mo)'}
+                            : 'VivaVoce Pro Active ($2/mo)'}
                         </Text>
                         <Text style={[styles.activeProSub, { color: colors.textSecondary }]}>
                           All Levels L1–L5, Boss War-Rooms & Mock Gauntlets unlocked

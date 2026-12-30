@@ -113,7 +113,7 @@ export default function ProfileSettingsScreen() {
     billing.tier === 'team'
       ? 'Career Accelerator ($5/mo)'
       : billing.tier === 'pro'
-        ? 'Vivavo Pro ($2/mo)'
+        ? 'VivaVoce Pro ($2/mo)'
         : 'Free ($0)';
   const tabBarClearance = 82 + Math.max(insets.bottom, Platform.OS === 'ios' ? 16 : 10);
 
@@ -734,7 +734,7 @@ export default function ProfileSettingsScreen() {
             </Text>
           </View>
           <Text style={[styles.prefDesc, { color: colors.textSecondary, marginTop: 6 }]}>
-            Point Vivavo to your local Fastify backend or staging cluster (defaults to {DEFAULT_API_URL}).
+            Point VivaVoce to your local Fastify backend or staging cluster (defaults to {DEFAULT_API_URL}).
           </Text>
 
           <View
@@ -850,7 +850,7 @@ export default function ProfileSettingsScreen() {
             </View>
 
             <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
-              Includes your profile, Elo ratings, and spoken transcripts. Locked model answers are excluded per Vivavo’s anti-spoiler architecture.
+              Includes your profile, Elo ratings, and spoken transcripts. Locked model answers are excluded per VivaVoce’s anti-spoiler architecture.
             </Text>
 
             <ScrollView
@@ -909,7 +909,7 @@ export default function ProfileSettingsScreen() {
             </View>
 
             <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
-              This permanently removes your Vivavo profile, Elo ratings, FSRS review queue, and attempt history from the server and this device. This action cannot be undone.
+              This permanently removes your VivaVoce profile, Elo ratings, FSRS review queue, and attempt history from the server and this device. This action cannot be undone.
             </Text>
 
             <View style={styles.deleteModalActions}>
