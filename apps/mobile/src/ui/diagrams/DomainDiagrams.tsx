@@ -629,9 +629,9 @@ function EmbeddingVectorSpaceSvg() {
       <Path d="M 96 120 A 56 56 0 0 1 104 128" fill="none" stroke="#FDE68A" strokeWidth="2" />
       <SvgText x="114" y="128" fill="#FDE68A" fontSize="8.5" fontWeight="700">θ ≈ 8° (cos ≈ 0.99)</SvgText>
 
-      {/* Unrelated Vector */}
+      {/* Unrelated Technical Vector */}
       <Line x1="48" y1="158" x2="288" y2="144" stroke="#F43F5E" strokeWidth="2.2" markerEnd="url(#aRose)" />
-      <SvgText x="292" y="140" fill="#FDA4AF" fontSize="9" fontWeight="700">"Pizza"</SvgText>
+      <SvgText x="292" y="140" fill="#FDA4AF" fontSize="9" fontWeight="700">"CSS Grid"</SvgText>
 
       <SvgText x="180" y="177" textAnchor="middle" fill="#94A3B8" fontSize="8.5">Cosine similarity compares direction (meaning) even when text lengths differ.</SvgText>
     </Svg>

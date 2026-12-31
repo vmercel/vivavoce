@@ -411,6 +411,362 @@ function renderSceneSvg(spec: VisualSceneDiagram) {
     );
   }
 
+  if (spec.layout === 'memory-heap') {
+    const entries = spec.items.slice(0, 3);
+    const rowH = entries.length <= 2 ? 54 : 38;
+    const gap = entries.length <= 2 ? 14 : 9;
+    const startY = 34;
+
+    return (
+      <Svg width="100%" height="100%" viewBox={VB} preserveAspectRatio="xMidYMid meet">
+        <SceneDefs c1={c1} c2={c2} />
+        <Rect x="2" y="2" width="356" height="194" rx="14" fill="url(#vsBg)" stroke="#1E293B" strokeWidth="1.2" />
+        <SvgText x="16" y="20" fill="#7DD3FC" fontSize="8.6" fontWeight="700">{kicker}</SvgText>
+        <SvgText x="62" y="31" textAnchor="middle" fill="#64748B" fontSize="7.4" fontWeight="700">REFERENCES / STACK</SvgText>
+        <SvgText x="256" y="31" textAnchor="middle" fill="#64748B" fontSize="7.4" fontWeight="700">ALLOCATED HEAP / STORE</SvgText>
+
+        {entries.map((item, idx) => {
+          const acc = item.accent ?? DEFAULT_ACCENTS[idx % DEFAULT_ACCENTS.length]!;
+          const p = PALETTE[acc];
+          const y = startY + 4 + idx * (rowH + gap);
+          const cy = y + rowH / 2;
+          return (
+            <G key={`mh_${idx}`}>
+              <Rect x="16" y={y} width="96" height={rowH} rx="8" fill="#0F172A" stroke={p.stroke} strokeWidth="1.5" />
+              <SvgText x="64" y={cy + 3.5} textAnchor="middle" fill="#FFFFFF" fontSize="9.2" fontWeight="700">
+                {trimLabel(item.label, 14)}
+              </SvgText>
+              <Path
+                d={`M 112 ${cy} C 138 ${cy}, 144 ${cy}, 166 ${cy}`}
+                fill="none"
+                stroke={p.stroke}
+                strokeWidth="2"
+                markerEnd={markerFor(acc)}
+              />
+              <Rect x="170" y={y} width="174" height={rowH} rx="9" fill={p.fill} stroke={p.stroke} strokeWidth="1.6" />
+              <SvgText x="182" y={cy - (item.sublabel ? 3 : -3.5)} fill={p.text} fontSize="9.2" fontWeight="800">
+                {trimLabel(item.value || item.label, 22)}
+              </SvgText>
+              {item.sublabel ? (
+                <SvgText x="182" y={cy + 10} fill="#94A3B8" fontSize="7.6">
+                  {trimLabel(item.sublabel, 26)}
+                </SvgText>
+              ) : null}
+            </G>
+          );
+        })}
+
+        {footer ? (
+          <SvgText x="180" y="187" textAnchor="middle" fill="#94A3B8" fontSize="8.2">
+            {footer}
+          </SvgText>
+        ) : null}
+      </Svg>
+    );
+  }
+
+  if (spec.layout === 'timeline-gantt') {
+    const lanes = spec.items.slice(0, 4);
+    const laneH = lanes.length <= 3 ? 34 : 26;
+    const gap = lanes.length <= 3 ? 10 : 7;
+    const startY = 36;
+    const trackX = 114;
+    const trackW = 226;
+
+    return (
+      <Svg width="100%" height="100%" viewBox={VB} preserveAspectRatio="xMidYMid meet">
+        <SceneDefs c1={c1} c2={c2} />
+        <Rect x="2" y="2" width="356" height="194" rx="14" fill="url(#vsBg)" stroke="#1E293B" strokeWidth="1.2" />
+        <SvgText x="16" y="20" fill="#7DD3FC" fontSize="8.6" fontWeight="700">{kicker}</SvgText>
+
+        {/* Time gridlines */}
+        {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+          const gx = trackX + Math.round(t * trackW);
+          return (
+            <G key={`tg_${i}`}>
+              <Line x1={gx} y1="32" x2={gx} y2="168" stroke="#1E293B" strokeDasharray="3,4" />
+              <SvgText x={gx} y="30" textAnchor="middle" fill="#64748B" fontSize="7.2">{`t${i}`}</SvgText>
+            </G>
+          );
+        })}
+
+        {lanes.map((item, idx) => {
+          const acc = item.accent ?? DEFAULT_ACCENTS[idx % DEFAULT_ACCENTS.length]!;
+          const p = PALETTE[acc];
+          const y = startY + idx * (laneH + gap);
+          const startPct = typeof item.x === 'number' ? Math.max(0, Math.min(70, item.x)) : idx * 18;
+          const widthPct = typeof item.y === 'number' ? Math.max(18, Math.min(100 - startPct, item.y)) : Math.max(24, 52 - idx * 6);
+          const bx = trackX + Math.round((startPct / 100) * trackW);
+          const bw = Math.max(36, Math.round((widthPct / 100) * trackW));
+          return (
+            <G key={`tl_${idx}`}>
+              <SvgText x="16" y={y + laneH / 2 + 3} fill="#E2E8F0" fontSize="8.6" fontWeight="700">
+                {trimLabel(item.label, 14)}
+              </SvgText>
+              <Rect x={trackX} y={y + 4} width={trackW} height={laneH - 8} rx="5" fill="#0D1628" />
+              <Rect x={bx} y={y + 4} width={bw} height={laneH - 8} rx="5" fill={p.fill} stroke={p.stroke} strokeWidth="1.5" />
+              <SvgText x={bx + bw / 2} y={y + laneH / 2 + 3} textAnchor="middle" fill={p.text} fontSize="7.8" fontWeight="700">
+                {trimLabel(item.value || item.sublabel || '', Math.max(6, Math.floor(bw / 5.8)))}
+              </SvgText>
+            </G>
+          );
+        })}
+
+        {footer ? (
+          <SvgText x="180" y="185" textAnchor="middle" fill="#94A3B8" fontSize="8.2">
+            {footer}
+          </SvgText>
+        ) : null}
+      </Svg>
+    );
+  }
+
+  if (spec.layout === 'tree-branch') {
+    const root = spec.items[0]!;
+    const children = spec.items.slice(1, 4);
+    const rootP = PALETTE[root.accent ?? 'cyan'];
+    const childW = children.length <= 2 ? 148 : 102;
+    const gap = children.length <= 2 ? 26 : 12;
+    const totalW = children.length * childW + (children.length - 1) * gap;
+    const startX = Math.floor((360 - totalW) / 2);
+
+    return (
+      <Svg width="100%" height="100%" viewBox={VB} preserveAspectRatio="xMidYMid meet">
+        <SceneDefs c1={c1} c2={c2} />
+        <Rect x="2" y="2" width="356" height="194" rx="14" fill="url(#vsBg)" stroke="#1E293B" strokeWidth="1.2" />
+        <SvgText x="16" y="20" fill="#7DD3FC" fontSize="8.6" fontWeight="700">{kicker}</SvgText>
+
+        {/* Root Node */}
+        <Rect x="94" y="28" width="172" height="44" rx="11" fill={rootP.fill} stroke={rootP.stroke} strokeWidth="1.8" />
+        <SvgText x="180" y="47" textAnchor="middle" fill="#FFFFFF" fontSize="9.8" fontWeight="800">
+          {trimLabel(root.label, 24)}
+        </SvgText>
+        <SvgText x="180" y="62" textAnchor="middle" fill={rootP.text} fontSize="8" fontWeight="700">
+          {trimLabel(root.value || root.sublabel || '', 26)}
+        </SvgText>
+
+        {/* Branches & Children */}
+        {children.map((ch, idx) => {
+          const acc = ch.accent ?? DEFAULT_ACCENTS[(idx + 1) % DEFAULT_ACCENTS.length]!;
+          const p = PALETTE[acc];
+          const cx = startX + idx * (childW + gap);
+          const midX = cx + childW / 2;
+          return (
+            <G key={`tb_${idx}`}>
+              <Path
+                d={`M 180 72 C 180 92, ${midX} 86, ${midX} 106`}
+                fill="none"
+                stroke={p.stroke}
+                strokeWidth="1.8"
+                markerEnd={markerFor(acc)}
+              />
+              <Rect x={cx} y="110" width={childW} height="54" rx="10" fill={p.fill} stroke={p.stroke} strokeWidth="1.6" />
+              <SvgText x={midX} y="130" textAnchor="middle" fill="#FFFFFF" fontSize={children.length <= 2 ? '9.4' : '8.5'} fontWeight="800">
+                {trimLabel(ch.label, children.length <= 2 ? 20 : 14)}
+              </SvgText>
+              <SvgText x={midX} y="145" textAnchor="middle" fill={p.text} fontSize="8" fontWeight="700">
+                {trimLabel(ch.value || '', children.length <= 2 ? 20 : 14)}
+              </SvgText>
+              {ch.sublabel ? (
+                <SvgText x={midX} y="157" textAnchor="middle" fill="#94A3B8" fontSize="7.2">
+                  {trimLabel(ch.sublabel, children.length <= 2 ? 24 : 16)}
+                </SvgText>
+              ) : null}
+            </G>
+          );
+        })}
+
+        {footer ? (
+          <SvgText x="180" y="184" textAnchor="middle" fill="#94A3B8" fontSize="8.2">
+            {footer}
+          </SvgText>
+        ) : null}
+      </Svg>
+    );
+  }
+
+  if (spec.layout === 'distribution-curve') {
+    const first = spec.items[0]!;
+    const second = spec.items[1];
+    const p1 = PALETTE[first.accent ?? 'cyan'];
+    const p2 = PALETTE[second?.accent ?? 'rose'];
+
+    return (
+      <Svg width="100%" height="100%" viewBox={VB} preserveAspectRatio="xMidYMid meet">
+        <SceneDefs c1={p1.glow} c2={p2.glow} />
+        <Rect x="2" y="2" width="356" height="194" rx="14" fill="url(#vsBg)" stroke="#1E293B" strokeWidth="1.2" />
+        <SvgText x="16" y="20" fill="#7DD3FC" fontSize="8.6" fontWeight="700">{kicker}</SvgText>
+
+        {/* Baseline Axis */}
+        <Line x1="24" y1="152" x2="336" y2="152" stroke="#475569" strokeWidth="1.4" />
+
+        {/* Curve 1 (Baseline / Null / Training) */}
+        <Path
+          d="M 32 152 C 74 152, 92 44, 134 44 C 176 44, 194 152, 236 152 Z"
+          fill={p1.stroke}
+          fillOpacity="0.18"
+        />
+        <Path
+          d="M 32 152 C 74 152, 92 44, 134 44 C 176 44, 194 152, 236 152"
+          fill="none"
+          stroke={p1.stroke}
+          strokeWidth="2.4"
+        />
+        <Line x1="134" y1="44" x2="134" y2="152" stroke={p1.stroke} strokeDasharray="3,3" strokeWidth="1.2" />
+        <Rect x="44" y="26" width="128" height="26" rx="6" fill="#0B1324" stroke={p1.stroke} strokeOpacity="0.7" />
+        <SvgText x="108" y="38" textAnchor="middle" fill={p1.text} fontSize="8.2" fontWeight="800">
+          {trimLabel(first.label, 18)}
+        </SvgText>
+        <SvgText x="108" y="48" textAnchor="middle" fill="#94A3B8" fontSize="7.2">
+          {trimLabel(first.value || first.sublabel || '', 20)}
+        </SvgText>
+
+        {/* Curve 2 (Shifted / Alternative / Live Drift) */}
+        {second ? (
+          <G>
+            <Path
+              d="M 134 152 C 176 152, 194 56, 236 56 C 278 56, 296 152, 332 152 Z"
+              fill={p2.stroke}
+              fillOpacity="0.2"
+            />
+            <Path
+              d="M 134 152 C 176 152, 194 56, 236 56 C 278 56, 296 152, 332 152"
+              fill="none"
+              stroke={p2.stroke}
+              strokeWidth="2.4"
+            />
+            <Line x1="236" y1="56" x2="236" y2="152" stroke={p2.stroke} strokeDasharray="3,3" strokeWidth="1.2" />
+            <Rect x="192" y="26" width="144" height="26" rx="6" fill="#0B1324" stroke={p2.stroke} strokeOpacity="0.7" />
+            <SvgText x="264" y="38" textAnchor="middle" fill={p2.text} fontSize="8.2" fontWeight="800">
+              {trimLabel(second.label, 20)}
+            </SvgText>
+            <SvgText x="264" y="48" textAnchor="middle" fill="#94A3B8" fontSize="7.2">
+              {trimLabel(second.value || second.sublabel || '', 22)}
+            </SvgText>
+          </G>
+        ) : null}
+
+        {footer ? (
+          <SvgText x="180" y="178" textAnchor="middle" fill="#CBD5E1" fontSize="8.3">
+            {footer}
+          </SvgText>
+        ) : null}
+      </Svg>
+    );
+  }
+
+  if (spec.layout === 'matrix-grid') {
+    const cells = spec.items.slice(0, 6);
+    const cols = cells.length <= 4 ? 2 : 3;
+    const cellW = cols === 2 ? 156 : 102;
+    const cellH = cells.length <= 3 ? 86 : 56;
+    const gap = 10;
+    const totalW = cols * cellW + (cols - 1) * gap;
+    const startX = Math.floor((360 - totalW) / 2);
+    const startY = cells.length <= 3 ? 44 : 34;
+
+    return (
+      <Svg width="100%" height="100%" viewBox={VB} preserveAspectRatio="xMidYMid meet">
+        <SceneDefs c1={c1} c2={c2} />
+        <Rect x="2" y="2" width="356" height="194" rx="14" fill="url(#vsBg)" stroke="#1E293B" strokeWidth="1.2" />
+        <SvgText x="16" y="20" fill="#7DD3FC" fontSize="8.6" fontWeight="700">{kicker}</SvgText>
+
+        {cells.map((item, idx) => {
+          const acc = item.accent ?? DEFAULT_ACCENTS[idx % DEFAULT_ACCENTS.length]!;
+          const p = PALETTE[acc];
+          const r = Math.floor(idx / cols);
+          const c = idx % cols;
+          const x = startX + c * (cellW + gap);
+          const y = startY + r * (cellH + gap);
+          return (
+            <G key={`mg_${idx}`}>
+              <Rect x={x} y={y} width={cellW} height={cellH} rx="9" fill={p.fill} stroke={p.stroke} strokeWidth="1.6" />
+              <SvgText x={x + cellW / 2} y={y + (cellH >= 70 ? 28 : 20)} textAnchor="middle" fill={p.text} fontSize="8.8" fontWeight="800">
+                {trimLabel(item.label, cols === 2 ? 22 : 14)}
+              </SvgText>
+              <SvgText x={x + cellW / 2} y={y + (cellH >= 70 ? 50 : 37)} textAnchor="middle" fill="#FFFFFF" fontSize="10.2" fontWeight="800">
+                {trimLabel(item.value || '', cols === 2 ? 20 : 13)}
+              </SvgText>
+              {item.sublabel ? (
+                <SvgText x={x + cellW / 2} y={y + (cellH >= 70 ? 68 : 49)} textAnchor="middle" fill="#94A3B8" fontSize="7.3">
+                  {trimLabel(item.sublabel, cols === 2 ? 24 : 15)}
+                </SvgText>
+              ) : null}
+            </G>
+          );
+        })}
+
+        {footer ? (
+          <SvgText x="180" y="182" textAnchor="middle" fill="#94A3B8" fontSize="8.2">
+            {footer}
+          </SvgText>
+        ) : null}
+      </Svg>
+    );
+  }
+
+  if (spec.layout === 'state-cycle') {
+    const nodes = spec.items.slice(0, 3);
+    const n0 = nodes[0]!;
+    const n1 = nodes[1] ?? n0;
+    const n2 = nodes[2] ?? n1;
+    const p0 = PALETTE[n0.accent ?? 'sky'];
+    const p1 = PALETTE[n1.accent ?? 'cyan'];
+    const p2 = PALETTE[n2.accent ?? 'violet'];
+
+    return (
+      <Svg width="100%" height="100%" viewBox={VB} preserveAspectRatio="xMidYMid meet">
+        <SceneDefs c1={p0.glow} c2={p2.glow} />
+        <Rect x="2" y="2" width="356" height="194" rx="14" fill="url(#vsBg)" stroke="#1E293B" strokeWidth="1.2" />
+        <SvgText x="16" y="20" fill="#7DD3FC" fontSize="8.6" fontWeight="700">{kicker}</SvgText>
+
+        {/* Top Node */}
+        <Rect x="108" y="28" width="144" height="38" rx="10" fill={p0.fill} stroke={p0.stroke} strokeWidth="1.8" />
+        <SvgText x="180" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="9.4" fontWeight="800">
+          {trimLabel(n0.label, 20)}
+        </SvgText>
+        <SvgText x="180" y="58" textAnchor="middle" fill={p0.text} fontSize="7.6" fontWeight="700">
+          {trimLabel(n0.value || n0.sublabel || '', 22)}
+        </SvgText>
+
+        {/* Bottom-Right Node */}
+        <Rect x="206" y="114" width="136" height="42" rx="10" fill={p1.fill} stroke={p1.stroke} strokeWidth="1.8" />
+        <SvgText x="274" y="133" textAnchor="middle" fill="#FFFFFF" fontSize="9.2" fontWeight="800">
+          {trimLabel(n1.label, 19)}
+        </SvgText>
+        <SvgText x="274" y="147" textAnchor="middle" fill={p1.text} fontSize="7.6" fontWeight="700">
+          {trimLabel(n1.value || n1.sublabel || '', 21)}
+        </SvgText>
+
+        {/* Bottom-Left Node */}
+        <Rect x="18" y="114" width="136" height="42" rx="10" fill={p2.fill} stroke={p2.stroke} strokeWidth="1.8" />
+        <SvgText x="86" y="133" textAnchor="middle" fill="#FFFFFF" fontSize="9.2" fontWeight="800">
+          {trimLabel(n2.label, 19)}
+        </SvgText>
+        <SvgText x="86" y="147" textAnchor="middle" fill={p2.text} fontSize="7.6" fontWeight="700">
+          {trimLabel(n2.value || n2.sublabel || '', 21)}
+        </SvgText>
+
+        {/* Curved Cycle Arrows */}
+        <Path d="M 252 50 Q 292 70 282 110" fill="none" stroke={p1.stroke} strokeWidth="2" markerEnd={markerFor(n1.accent ?? 'cyan')} />
+        <Line x1="204" y1="135" x2="158" y2="135" stroke={p2.stroke} strokeWidth="2" markerEnd={markerFor(n2.accent ?? 'violet')} />
+        <Path d="M 78 112 Q 70 70 104 50" fill="none" stroke={p0.stroke} strokeWidth="2" markerEnd={markerFor(n0.accent ?? 'sky')} />
+
+        {/* Center Guard Pill */}
+        <Rect x="134" y="76" width="92" height="24" rx="12" fill="#1A1408" stroke="#F59E0B" strokeWidth="1.3" />
+        <SvgText x="180" y="91" textAnchor="middle" fill="#FDE68A" fontSize="7.8" fontWeight="700">
+          {trimLabel(spec.inputLabel || 'Bounded Loop', 15)}
+        </SvgText>
+
+        {footer ? (
+          <SvgText x="180" y="180" textAnchor="middle" fill="#94A3B8" fontSize="8.2">
+            {footer}
+          </SvgText>
+        ) : null}
+      </Svg>
+    );
+  }
+
   // Default: 'transform-flow' (2 or 3 glowing connected cards transforming data step-by-step)
   const nodes = spec.items.slice(0, 3);
   const gap = nodes.length === 2 ? 22 : 12;

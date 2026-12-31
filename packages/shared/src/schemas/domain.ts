@@ -351,6 +351,12 @@ export const VisualSceneLayoutSchema = z.enum([
   'split-compare',
   'coordinate-plot',
   'stacked-layers',
+  'memory-heap',
+  'timeline-gantt',
+  'tree-branch',
+  'distribution-curve',
+  'matrix-grid',
+  'state-cycle',
 ]);
 export type VisualSceneLayout = z.infer<typeof VisualSceneLayoutSchema>;
 
