@@ -79,8 +79,21 @@ pnpm build:web         # Production PWA bundle in apps/web/dist
 ## CI/CD Workflows & Live Deployments
 
 - **Live Web PWA (Vercel Production):** `https://vivavoce-pi.vercel.app` (Admin Portal: `https://vivavoce-pi.vercel.app/#/admin`)
-- **Expo EAS Project:** `@marveldigital/vivavoce` (`com.vivavoce.app`)
+- **Native Store Releases (Zero Expo Paid Plan Required):**
+  - **Local iOS App Store ($0):**
+    ```bash
+    cd apps/mobile && npx expo prebuild --platform ios --clean
+    open ios/VivaVoce.xcworkspace
+    # In Xcode: Signing & Capabilities -> pick Apple Developer Team -> Destination: Any iOS Device (arm64) -> Product -> Archive -> Distribute App -> App Store Connect
+    ```
+  - **Local Android Play Store ($0):**
+    ```bash
+    cd apps/mobile && npx expo prebuild --platform android --clean
+    cd android && ./gradlew bundleRelease
+    # Upload android/app/build/outputs/bundle/release/app-release.aab in Google Play Console
+    ```
 - **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)**: Runs on every push and pull request to `main` (`typecheck`, `content:validate`, `test`, and Web PWA `build`).
 - **[`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml)**: Builds `@vivavo/web` and deploys production to Vercel on push to `main` (and preview deployments on PRs).
-- **[`.github/workflows/ios-appstore.yml`](.github/workflows/ios-appstore.yml)**: Triggers EAS production iOS build & App Store Connect auto-submission (`workflow_dispatch`).
+- **[`.github/workflows/ios-appstore.yml`](.github/workflows/ios-appstore.yml)**: **$0 Native Xcode (`macos-15`)** archive, export `.ipa`, and App Store Connect upload via `xcrun altool` (uses `APPLE_TEAM_ID`, `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_PROVISIONING_PROFILE_NAME`, `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`, `ASC_API_PRIVATE_KEY_BASE64`).
+- **[`.github/workflows/android-playstore.yml`](.github/workflows/android-playstore.yml)**: **$0 Native Gradle (`ubuntu-latest`)** release `.aab` builder for Google Play Console.
 - **[`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml)**: Optional GitHub Pages PWA backup deployment.
