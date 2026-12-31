@@ -276,6 +276,7 @@ export const WorkedExampleDiagramSchema = z.object({
  * Gradient Descent, SVM margin, Normal/Bayes curves, Decision Tree, Bias-Variance, ReAct loop).
  */
 export const ConceptDiagramTemplateSchema = z.enum([
+  // Core AI & ML Foundations (13)
   'perceptron-mlp',
   'activation-functions',
   'cnn-convolution',
@@ -289,6 +290,39 @@ export const ConceptDiagramTemplateSchema = z.enum([
   'decision-tree',
   'bias-variance',
   'agent-react-loop',
+  // Python Internals (5)
+  'gil-threads-vs-processes',
+  'memory-refcount-gc',
+  'mutable-binding-heap',
+  'hash-table-dict',
+  'asyncio-event-loop',
+  // Data Science & Causal (4)
+  'ab-testing-srm',
+  'causal-did',
+  'time-series-decomp',
+  'sql-window-frame',
+  // Machine Learning Applied (4)
+  'kmeans-clusters',
+  'roc-pr-curves',
+  'shap-waterfall',
+  'cv-leakage-split',
+  // AI Extended (2)
+  'rl-mdp-loop',
+  'embedding-vector-space',
+  // Generative AI (4)
+  'tokenization-bpe',
+  'kv-cache-prefill',
+  'lora-low-rank',
+  'hybrid-rag-rrf',
+  // Agentic AI (3)
+  'mcp-architecture',
+  'multi-agent-supervisor',
+  'hitl-checkpoint-graph',
+  // MLOps & Serving (4)
+  'feature-store-skew',
+  'paged-attention-vllm',
+  'canary-rollout-traffic',
+  'drift-distribution-shift',
 ]);
 export type ConceptDiagramTemplate = z.infer<typeof ConceptDiagramTemplateSchema>;
 

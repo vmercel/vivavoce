@@ -333,10 +333,16 @@ function parseMath(src: string): MathNode[] {
 
     // Single operator or punctuation
     const ch = src[i++]!;
-    const isBinaryOp = '=+-<>|'.includes(ch);
+    const isHyphenInWord =
+      ch === '-' &&
+      i >= 2 &&
+      /[A-Za-z]/.test(src[i - 2]!) &&
+      i < src.length &&
+      /[A-Za-z]/.test(src[i]!);
+    const isBinaryOp = !isHyphenInWord && '=+-<>|'.includes(ch);
     return {
       kind: 'text',
-      value: ch === '-' ? '−' : ch,
+      value: ch === '-' && !isHyphenInWord ? '−' : ch,
       variant: isBinaryOp ? 'op' : 'upright',
     };
   };
@@ -345,12 +351,23 @@ function parseMath(src: string): MathNode[] {
     const atom = parseAtom();
     if (!atom) break;
 
-    // Attach trailing _sub and/or ^sup to this atom
-    if (atom.kind !== 'bigop' && (src[i] === '_' || src[i] === '^')) {
+    // Attach trailing _sub and/or ^sup to this atom (preserve snake_case identifiers like to_thread)
+    const isSnakeCaseUnderscore =
+      src[i] === '_' &&
+      atom.kind === 'text' &&
+      atom.value.length >= 2 &&
+      /^[A-Za-z]{2}/.test(src.slice(i + 1));
+
+    if (atom.kind !== 'bigop' && !isSnakeCaseUnderscore && (src[i] === '_' || src[i] === '^')) {
       let sub: MathNode[] | undefined;
       let sup: MathNode[] | undefined;
       for (let pass = 0; pass < 2; pass++) {
         if (src[i] === '_') {
+          const snakeCheck =
+            atom.kind === 'text' &&
+            atom.value.length >= 2 &&
+            /^[A-Za-z]{2}/.test(src.slice(i + 1));
+          if (snakeCheck) break;
           i++;
           const g = readBracedGroup(src, i);
           i = g.nextIdx;

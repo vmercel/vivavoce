@@ -467,7 +467,7 @@ function CodeClozeView({
         horizontal
         nestedScrollEnabled
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.codeScrollContent}
+        contentContainerStyle={[styles.codeScrollContent, { paddingRight: 16 }]}
       >
         <View style={styles.codeLinesColumn}>
           {spec.lines.map((line) => {
@@ -505,12 +505,12 @@ function CodeClozeView({
                 </View>
 
                 {isBug ? (
-                  <View style={styles.bugTag}>
+                  <View style={[styles.bugTag, { marginRight: 10 }]}>
                     <Bug size={10} color="#FDA4AF" />
-                    <Text style={styles.bugTagText}>BUG</Text>
+                    <Text style={styles.bugTagText}>ERR</Text>
                   </View>
                 ) : isBlank ? (
-                  <View style={styles.blankLineTag}>
+                  <View style={[styles.blankLineTag, { marginRight: 10 }]}>
                     <Text style={styles.blankLineTagText}>?</Text>
                   </View>
                 ) : null}
@@ -2339,9 +2339,24 @@ function MetricChartView({
     const rawMin = ys.length > 0 ? Math.min(...ys) : 0;
     const rawMax = ys.length > 0 ? Math.max(...ys) : 100;
     const computedMin = spec.chartType === 'bar' ? Math.min(0, rawMin) : rawMin;
-    const span = rawMax - computedMin || 1;
-    const paddedMin = spec.chartType === 'bar' ? computedMin : computedMin - span * 0.12;
-    const paddedMax = rawMax + span * 0.18;
+    const span = rawMax - computedMin || Math.max(1, Math.abs(rawMax) * 0.25);
+    const rawPaddedMin =
+      spec.chartType === 'bar'
+        ? computedMin
+        : rawMin >= 0
+          ? Math.max(0, computedMin - span * 0.1)
+          : computedMin - span * 0.12;
+    const rawPaddedMax = rawMax + span * 0.16;
+    const niceStep =
+      rawPaddedMax - rawPaddedMin >= 40
+        ? Math.ceil((rawPaddedMax - rawPaddedMin) / 4 / 10) * 10
+        : rawPaddedMax - rawPaddedMin >= 8
+          ? Math.ceil((rawPaddedMax - rawPaddedMin) / 4)
+          : 0;
+    const paddedMin =
+      niceStep > 0 ? Math.floor(rawPaddedMin / niceStep) * niceStep : rawPaddedMin;
+    const paddedMax =
+      niceStep > 0 ? paddedMin + niceStep * 4 : rawPaddedMax;
 
     const categories: string[] = [];
     const seen = new Set<string>();
@@ -3913,6 +3928,25 @@ function MatrixHeatmapView({
   const cellW = Math.max(expanded ? 64 : 54, Math.min(expanded ? 92 : 76, idealCellW));
   const cellH = expanded ? 52 : spec.rowLabels.length >= 4 ? 28 : 34;
 
+  const isConfusionMatrix = useMemo(() => {
+    if (spec.rowLabels.length !== spec.colLabels.length) return false;
+    const meta = `${spec.title} ${spec.yAxisLabel} ${spec.xAxisLabel}`;
+    return /confusion|actual.*pred|pred.*actual|precision.*recall/i.test(meta);
+  }, [spec.colLabels.length, spec.rowLabels.length, spec.title, spec.xAxisLabel, spec.yAxisLabel]);
+
+  const getCellVisual = (norm: number, rIdx: number, cIdx: number) => {
+    if (!isConfusionMatrix) return getHeatmapColorAndInk(norm);
+    if (rIdx === cIdx) {
+      // Diagonal = True Positive / True Negative (good = emerald/teal)
+      if (norm >= 0.6) return { bg: '#065F46', border: '#10B981', ink: '#ECFDF5' };
+      return { bg: '#0A3B42', border: '#06E5C3', ink: '#CCFBF1' };
+    }
+    // Off-diagonal = False Positive / False Negative (error = slate -> amber -> rose)
+    if (norm >= 0.45) return { bg: '#881337', border: '#F43F5E', ink: '#FFE4E6' };
+    if (norm >= 0.2) return { bg: '#78350F', border: '#F59E0B', ink: '#FEF3C7' };
+    return { bg: '#162036', border: '#334155', ink: '#CBD5E1' };
+  };
+
   const selectedInfo = useMemo(() => {
     if (!selectedCell) return null;
     const { row, col } = selectedCell;
@@ -3937,9 +3971,9 @@ function MatrixHeatmapView({
       pctOfRange,
       isHighlight,
       note: isHighlight && spec.highlightCell ? spec.highlightCell.note : autoNote,
-      visual: getHeatmapColorAndInk(norm),
+      visual: getCellVisual(norm, row, col),
     };
-  }, [flatSorted, maxVal, meanVal, minVal, selectedCell, spec]);
+  }, [flatSorted, isConfusionMatrix, maxVal, meanVal, minVal, selectedCell, spec]);
 
   return (
     <View style={[styles.heatmapFrame, expanded && styles.heatmapFrameExpanded]}>
@@ -4037,7 +4071,7 @@ function MatrixHeatmapView({
                     const val = rowVals[cIdx] ?? 0;
                     const norm =
                       maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0.5;
-                    const vis = getHeatmapColorAndInk(norm);
+                    const vis = getCellVisual(norm, rIdx, cIdx);
                     const isHighlighted =
                       spec.highlightCell?.row === rIdx &&
                       spec.highlightCell?.col === cIdx;

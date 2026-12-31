@@ -24,6 +24,7 @@ import type { ConceptDiagramTemplate, DiagramSpec } from '@vivavo/shared';
 import { FONTS, haptics, RADII, useTheme } from '../../core';
 import { MathEquation } from '../primitives/MathEquation';
 import { RichText } from '../primitives/RichText';
+import { renderExtendedDomainSvg } from './DomainDiagrams';
 
 type ConceptDiagramSpec = Extract<DiagramSpec, { kind: 'concept-diagram' }>;
 
@@ -849,9 +850,9 @@ function AgentReactLoopSvg() {
       <Path d="M 74 96 Q 68 54 89 34" fill="none" stroke="#38BDF8" strokeWidth="1.8" markerEnd="url(#tbArrowCyan)" />
 
       {/* Center Step Budget Guard */}
-      <Circle cx="148" cy="76" r="19" fill="#1C1508" stroke="#F59E0B" strokeWidth="1.4" />
-      <SvgText x="148" y="74" fill="#FDE68A" fontSize="8" fontWeight="700" textAnchor="middle">steps &lt; N</SvgText>
-      <SvgText x="148" y="85" fill="#FBBF24" fontSize="7.2" textAnchor="middle">budget OK</SvgText>
+      <Rect x="113" y="59" width="70" height="32" rx="16" fill="#1C1508" stroke="#F59E0B" strokeWidth="1.4" />
+      <SvgText x="148" y="73" fill="#FDE68A" fontSize="8" fontWeight="700" textAnchor="middle">steps &lt; N</SvgText>
+      <SvgText x="148" y="84" fill="#FBBF24" fontSize="7.2" textAnchor="middle">budget OK</SvgText>
 
       {/* Exit to Final Answer */}
       <Line x1="204" y1="30" x2="274" y2="30" stroke="#10B981" strokeWidth="1.8" markerEnd="url(#tbArrowCyan)" />
@@ -894,6 +895,8 @@ function renderTemplateSvg(template: ConceptDiagramTemplate) {
       return <BiasVarianceSvg />;
     case 'agent-react-loop':
       return <AgentReactLoopSvg />;
+    default:
+      return renderExtendedDomainSvg(template) ?? <PerceptronMlpSvg />;
   }
 }
 
