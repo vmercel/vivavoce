@@ -150,7 +150,7 @@ export function setAuthTokenGetter(getter: () => string | null): void {
 
 function getBaseUrl(): string {
   const configured = usePreferencesStore.getState().apiBaseUrl;
-  return (configured || 'http://localhost:4000').replace(/\/+$/, '');
+  return (configured || 'https://vivavoce-api.vercel.app').replace(/\/+$/, '');
 }
 
 async function request<T>(

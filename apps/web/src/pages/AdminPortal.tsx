@@ -353,7 +353,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
                 className="input"
                 value={apiUrl}
                 onChange={(e) => setApiUrl(e.target.value)}
-                placeholder="http://localhost:4000"
+                placeholder="https://vivavoce-api.vercel.app"
               />
             </div>
             <div>

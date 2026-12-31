@@ -175,7 +175,7 @@ export interface AdminGraderLabPayload {
 
 const DEFAULT_API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
-  'http://localhost:4000';
+  'https://vivavoce-api.vercel.app';
 
 export function getApiBase(): string {
   try {

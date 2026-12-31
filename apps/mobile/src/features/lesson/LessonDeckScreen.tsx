@@ -1402,12 +1402,10 @@ export function LessonDeckScreen({
               </View>
 
               {sheetTab === 'deep_dive' ? (
-                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.notesBody}>
-                  {/* Full Unclipped Interactive Visual / Code Artifact inside Deep Dive */}
-                  <View style={styles.deepDiveVisualWrap}>
-                    <InteractiveDiagram spec={currentCard.diagram} expanded hideExpandButton />
-                  </View>
-
+                <ScrollView
+                  showsVerticalScrollIndicator
+                  contentContainerStyle={styles.notesBody}
+                >
                   {showDeepDiveSummary ? (
                     <View style={styles.deepDiveSection}>
                       <Text style={[styles.deepDiveSectionLabel, { color: colors.primary }]}>
@@ -1416,31 +1414,6 @@ export function LessonDeckScreen({
                       <RichText style={[styles.notesSummary, { color: colors.text }]}>
                         {currentCard.factSummary}
                       </RichText>
-                    </View>
-                  ) : null}
-
-                  {showDeepDiveAction ? (
-                    <View style={styles.deepDiveSection}>
-                      <Text style={[styles.deepDiveSectionLabel, { color: '#34D399' }]}>
-                        {deepDiveActionIsCode ? 'EXAMPLE SNIPPET' : 'REAL-WORLD PATTERN'}
-                      </Text>
-                      {deepDiveActionIsCode ? (
-                        <View style={styles.deepDiveCodeBox}>
-                          <View style={styles.deepDiveCodeHeader}>
-                            <Code2 size={12} color="#34D399" />
-                            <Text style={styles.deepDiveCodeHeaderText}>EXAMPLE</Text>
-                          </View>
-                          {formatSnippetLines(deepDiveAction).map((line, lineIdx) => (
-                            <Text key={lineIdx} style={styles.deepDiveCodeLine}>
-                              {line}
-                            </Text>
-                          ))}
-                        </View>
-                      ) : (
-                        <RichText style={[styles.notesSummary, { color: colors.textSecondary }]}>
-                          {deepDiveAction}
-                        </RichText>
-                      )}
                     </View>
                   ) : null}
 
@@ -1455,6 +1428,35 @@ export function LessonDeckScreen({
                           <RichText style={[styles.bulletText, { color: colors.text }]}>{bullet}</RichText>
                         </View>
                       ))}
+                    </View>
+                  ) : null}
+
+                  {showDeepDiveAction ? (
+                    <View style={styles.deepDiveSection}>
+                      <Text style={[styles.deepDiveSectionLabel, { color: '#34D399' }]}>
+                        {deepDiveActionIsCode ? 'EXAMPLE SNIPPET' : 'REAL-WORLD PATTERN'}
+                      </Text>
+                      {deepDiveActionIsCode ? (
+                        <View style={styles.deepDiveCodeBox}>
+                          <View style={styles.deepDiveCodeHeader}>
+                            <Code2 size={12} color="#34D399" />
+                            <Text style={styles.deepDiveCodeHeaderText}>EXAMPLE</Text>
+                          </View>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                            <View>
+                              {formatSnippetLines(deepDiveAction).map((line, lineIdx) => (
+                                <Text key={lineIdx} style={styles.deepDiveCodeLine}>
+                                  {line}
+                                </Text>
+                              ))}
+                            </View>
+                          </ScrollView>
+                        </View>
+                      ) : (
+                        <RichText style={[styles.notesSummary, { color: colors.textSecondary }]}>
+                          {deepDiveAction}
+                        </RichText>
+                      )}
                     </View>
                   ) : null}
 
@@ -1478,6 +1480,16 @@ export function LessonDeckScreen({
                       </RichText>
                     </View>
                   ) : null}
+
+                  {/* Full Unclipped Visual Reference below prose so Deep Dive text is immediately readable */}
+                  <View style={styles.deepDiveSection}>
+                    <Text style={[styles.deepDiveSectionLabel, { color: colors.textMuted }]}>
+                      FULL VISUAL REFERENCE
+                    </Text>
+                    <View style={styles.deepDiveVisualWrap}>
+                      <InteractiveDiagram spec={currentCard.diagram} expanded hideExpandButton />
+                    </View>
+                  </View>
 
                   {currentCard.checkpoint ? (
                     <Pressable
@@ -2058,8 +2070,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   notesBody: {
-    gap: 10,
-    paddingBottom: 12,
+    gap: 14,
+    paddingBottom: 32,
   },
   bulletRow: {
     flexDirection: 'row',

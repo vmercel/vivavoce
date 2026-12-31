@@ -65,9 +65,10 @@ export interface PreferencesState extends PreferencesData {
   updatePreferences: (patch: Partial<PreferencesData>) => void;
 }
 
+const PRODUCTION_API_URL = 'https://vivavoce-api.vercel.app';
 const DEFAULT_API_URL =
   (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) ||
-  'http://localhost:4000';
+  PRODUCTION_API_URL;
 
 const DEFAULT_PREFERENCES: PreferencesData = {
   themeMode: 'dark',
@@ -126,7 +127,9 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
             typeof parsed.hapticsEnabled === 'boolean' ? parsed.hapticsEnabled : prev.hapticsEnabled,
           apiBaseUrl:
             typeof parsed.apiBaseUrl === 'string' && parsed.apiBaseUrl.trim().length > 0
-              ? parsed.apiBaseUrl.trim()
+              ? !__DEV__ && /localhost|127\.0\.0\.1/i.test(parsed.apiBaseUrl)
+                ? PRODUCTION_API_URL
+                : parsed.apiBaseUrl.trim()
               : prev.apiBaseUrl,
           hasSeenSwipeUpCoach:
             typeof parsed.hasSeenSwipeUpCoach === 'boolean'

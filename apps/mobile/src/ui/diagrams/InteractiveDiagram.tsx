@@ -4408,9 +4408,17 @@ function WorkedExampleView({
             ]}
           >
             {looksLikeCodeExpression(spec.formula) ? (
-              <Text style={[styles.workedFormulaText, { color: darkSurface ? '#7DD3FC' : '#0369A1' }]}>
-                {spec.formula}
-              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <Text
+                  style={[
+                    styles.workedFormulaText,
+                    { color: darkSurface ? '#7DD3FC' : '#0369A1', fontSize: 12.5 },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {spec.formula}
+                </Text>
+              </ScrollView>
             ) : (
               <MathEquation
                 expression={spec.formula}
@@ -4462,15 +4470,36 @@ function WorkedExampleView({
                   {step.label}
                 </Text>
                 {looksLikeCodeExpression(step.expression) ? (
-                  <Text
-                    style={[
-                      styles.workedStepExpr,
-                      { color: step.highlight ? '#C4B5FD' : darkSurface ? '#F8FAFC' : colors.text },
-                    ]}
-                    numberOfLines={expanded ? undefined : 2}
-                  >
-                    {step.expression}
-                  </Text>
+                  step.expression.includes('\n') ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                      <Text
+                        style={[
+                          styles.workedStepExpr,
+                          {
+                            color: step.highlight ? '#C4B5FD' : darkSurface ? '#F8FAFC' : colors.text,
+                            fontSize: 11.5,
+                            lineHeight: 17,
+                          },
+                        ]}
+                      >
+                        {step.expression}
+                      </Text>
+                    </ScrollView>
+                  ) : (
+                    <Text
+                      style={[
+                        styles.workedStepExpr,
+                        {
+                          color: step.highlight ? '#C4B5FD' : darkSurface ? '#F8FAFC' : colors.text,
+                          fontSize: 12,
+                          lineHeight: 17.5,
+                        },
+                      ]}
+                      numberOfLines={expanded ? undefined : 3}
+                    >
+                      {step.expression}
+                    </Text>
+                  )
                 ) : (
                   <MathEquation
                     expression={step.expression}
