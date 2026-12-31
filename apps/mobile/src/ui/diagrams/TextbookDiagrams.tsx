@@ -904,10 +904,12 @@ export function ConceptDiagramView({
   spec,
   expanded,
   onExpand,
+  hideCaption = false,
 }: {
   spec: ConceptDiagramSpec;
   expanded: boolean;
   onExpand?: () => void;
+  hideCaption?: boolean;
 }) {
   const { colors, isDark } = useTheme();
   const darkSurface = expanded || isDark;
@@ -1029,7 +1031,7 @@ export function ConceptDiagramView({
       ) : null}
 
       {/* Concise Textbook Figure Caption */}
-      {spec.caption ? (
+      {spec.caption && !hideCaption ? (
         <View
           style={[
             styles.captionBar,

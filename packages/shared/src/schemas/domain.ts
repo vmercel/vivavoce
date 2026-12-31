@@ -344,6 +344,47 @@ export const ConceptDiagramSchema = z.object({
     .optional(),
 });
 
+export const VisualSceneLayoutSchema = z.enum([
+  'token-strip',
+  'vector-bars',
+  'transform-flow',
+  'split-compare',
+  'coordinate-plot',
+  'stacked-layers',
+]);
+export type VisualSceneLayout = z.infer<typeof VisualSceneLayoutSchema>;
+
+export const VisualSceneItemSchema = z.object({
+  label: z.string(),
+  sublabel: z.string().optional(),
+  value: z.string().optional(),
+  accent: z.enum(['cyan', 'violet', 'amber', 'emerald', 'rose', 'sky']).optional(),
+  bars: z
+    .array(
+      z.object({
+        label: z.string(),
+        pct: z.number().min(0).max(100),
+      })
+    )
+    .optional(),
+  x: z.number().min(0).max(100).optional(),
+  y: z.number().min(0).max(100).optional(),
+  isVector: z.boolean().optional(),
+});
+
+export const VisualSceneDiagramSchema = z.object({
+  kind: z.literal('visual-scene'),
+  layout: VisualSceneLayoutSchema,
+  title: z.string(),
+  kicker: z.string().optional(),
+  inputLabel: z.string().optional(),
+  items: z.array(VisualSceneItemSchema).min(2).max(6),
+  equation: z.string().optional(),
+  footerNote: z.string().optional(),
+  accentPair: z.tuple([z.string(), z.string()]).optional(),
+});
+export type VisualSceneDiagram = z.infer<typeof VisualSceneDiagramSchema>;
+
 export const DiagramSpecSchema = z.discriminatedUnion('kind', [
   CodeClozeDiagramSchema,
   ArchitectureGraphDiagramSchema,
@@ -355,6 +396,7 @@ export const DiagramSpecSchema = z.discriminatedUnion('kind', [
   ComparisonTableDiagramSchema,
   WorkedExampleDiagramSchema,
   ConceptDiagramSchema,
+  VisualSceneDiagramSchema,
 ]);
 export type DiagramSpec = z.infer<typeof DiagramSpecSchema>;
 
@@ -454,6 +496,16 @@ export const LessonCheckpointSchema = z.object({
 });
 export type LessonCheckpoint = z.infer<typeof LessonCheckpointSchema>;
 
+export const LessonStorySlideSchema = z.object({
+  stepNumber: z.number().int().min(1).max(5),
+  stageLabel: z.string(),
+  headline: z.string(),
+  diagram: DiagramSpecSchema,
+  explanation: z.string(),
+  warning: z.string().optional(),
+});
+export type LessonStorySlide = z.infer<typeof LessonStorySlideSchema>;
+
 export const LessonCardSchema = z.object({
   id: z.string(),
   domainSlug: DomainSlugSchema,
@@ -472,6 +524,8 @@ export const LessonCardSchema = z.object({
   keyTakeaways: z.array(z.string()).min(2).max(4),
   productionTrap: z.string(),
   diagram: DiagramSpecSchema,
+  /** Progressive 3-to-5-slide horizontal visual story building the concept from first principles */
+  storySlides: z.array(LessonStorySlideSchema).min(3).max(5).optional(),
   /** Optional 10-second active-recall checkpoint shown right after or every 3-4 slides */
   checkpoint: LessonCheckpointSchema.optional(),
   readTimeSec: z.number().int().min(10).max(90).default(25),

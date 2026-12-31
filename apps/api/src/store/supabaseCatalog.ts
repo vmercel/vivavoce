@@ -11,6 +11,7 @@ import type {
   DomainDefinition,
   LessonCard,
   LessonCheckpoint,
+  LessonStorySlide,
   ModelAnswer,
   QuestionRubric,
   ServerQuestion,
@@ -49,6 +50,7 @@ interface SupabaseLessonRow {
   key_takeaways: string[] | null;
   production_trap: string;
   diagram_spec_json: DiagramSpec;
+  story_slides_json?: LessonStorySlide[] | null;
   checkpoint_json?: LessonCheckpoint | null;
   read_time_sec: number;
 }
@@ -210,6 +212,9 @@ export class SupabaseContentCatalog {
           keyTakeaways: l.key_takeaways ?? [],
           productionTrap: l.production_trap,
           diagram: l.diagram_spec_json,
+          ...(Array.isArray(l.story_slides_json) && l.story_slides_json.length >= 3
+            ? { storySlides: l.story_slides_json }
+            : {}),
           ...(l.checkpoint_json ? { checkpoint: l.checkpoint_json } : {}),
           readTimeSec: l.read_time_sec || 25,
         };

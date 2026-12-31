@@ -186,6 +186,7 @@ pnpm --filter @vivavo/content-sdk exec tsx src/seedSupabase.ts
 - [ ] Every `modelAnswer.keyElements[].phrase` (3–4 items) exists verbatim inside `modelAnswer.fullAnswer`.
 - [ ] Every L3 has `constraints.length >= 2`; every L4 and L5 has a non-empty `followUpPrompt`.
 - [ ] Every `trace-capture` span satisfies `startMs + durationMs <= totalDurationMs`; every `matrix-heatmap` row length matches `colLabels.length`; every `architecture-graph` edge connects valid node IDs.
+- [ ] Every lesson has a 3-to-5-slide progressive horizontal `storySlides` (`story_slides_json`) narrative building from the absolute basics up to the concept, using `visual-scene` layouts (`token-strip`, `vector-bars`, `transform-flow`, `split-compare`, `coordinate-plot`, `stacked-layers`) plus the flagship diagram on the climax slide, with plain-English explanation text directly below each illustration (no Deep Dive or separate Note cards required).
 - [ ] Every lesson has 3 `keyTakeaways`, a concrete `productionTrap`, contiguous `order`, and zero rubric spoilers.
 - [ ] 100% of question IDs are explicitly mapped in `QUESTION_TO_LESSON_MAP` to a same-domain lesson.
 - [ ] `pnpm content:validate`, `pnpm --filter @vivavo/content-sdk test`, and `pnpm --filter @vivavo/content-sdk typecheck` all pass with zero errors.

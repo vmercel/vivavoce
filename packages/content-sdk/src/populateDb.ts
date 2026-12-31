@@ -655,6 +655,8 @@ function hasConcreteVisualValue(diagram: DiagramSpec, level: DifficultyLevel): b
       );
     case 'concept-diagram':
       return diagram.title.trim().length >= 4;
+    case 'visual-scene':
+      return diagram.title.trim().length >= 4 && diagram.items.length >= 2;
     case 'pipeline-flow':
       return (
         (isFoundational || diagram.stages.some((s) => s.status === 'bug' || s.status === 'bottleneck')) &&

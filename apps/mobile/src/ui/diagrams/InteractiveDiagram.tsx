@@ -64,6 +64,7 @@ import { FONTS, haptics, MONO_FONT, RADII, useTheme } from '../../core';
 import { MathEquation } from '../primitives/MathEquation';
 import { RichText } from '../primitives/RichText';
 import { ConceptDiagramView } from './TextbookDiagrams';
+import { VisualSceneDiagramView } from './VisualSceneDiagram';
 
 type CodeClozeSpec = Extract<DiagramSpec, { kind: 'code-cloze' }>;
 type ArchGraphSpec = Extract<DiagramSpec, { kind: 'architecture-graph' }>;
@@ -82,6 +83,7 @@ export interface InteractiveDiagramProps {
   spec: DiagramSpec;
   expanded?: boolean;
   hideExpandButton?: boolean;
+  hideCaption?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -4594,6 +4596,8 @@ function getModalKicker(kind: DiagramSpec['kind']): string {
       return 'WORKED CALCULATION';
     case 'concept-diagram':
       return 'TEXTBOOK ILLUSTRATION';
+    case 'visual-scene':
+      return 'VISUAL STORY SLIDE';
   }
 }
 
@@ -4601,6 +4605,7 @@ export function InteractiveDiagram({
   spec,
   expanded = false,
   hideExpandButton = false,
+  hideCaption = false,
   style,
   testID,
 }: InteractiveDiagramProps) {
@@ -4638,7 +4643,16 @@ export function InteractiveDiagram({
       case 'worked-example':
         return <WorkedExampleView spec={spec} expanded={isFull} onExpand={onExpand} />;
       case 'concept-diagram':
-        return <ConceptDiagramView spec={spec} expanded={isFull} onExpand={onExpand} />;
+        return (
+          <ConceptDiagramView
+            spec={spec}
+            expanded={isFull}
+            onExpand={onExpand}
+            hideCaption={hideCaption && !isFull}
+          />
+        );
+      case 'visual-scene':
+        return <VisualSceneDiagramView spec={spec} expanded={isFull} onExpand={onExpand} />;
     }
   };
 

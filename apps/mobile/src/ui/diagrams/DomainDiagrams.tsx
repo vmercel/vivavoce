@@ -618,11 +618,12 @@ function EmbeddingVectorSpaceSvg() {
 
       {/* Vector 1: Short doc */}
       <Line x1="48" y1="158" x2="154" y2="74" stroke="#06E5C3" strokeWidth="2.6" markerEnd="url(#aCyan)" />
-      <SvgText x="160" y="72" fill="#5EEAD4" fontSize="9" fontWeight="700">"Python GIL" (short)</SvgText>
+      <SvgText x="62" y="58" fill="#5EEAD4" fontSize="9" fontWeight="700">"Python GIL" (short)</SvgText>
 
       {/* Vector 2: Long doc same meaning (small angle!) */}
       <Line x1="48" y1="158" x2="246" y2="48" stroke="#38BDF8" strokeWidth="2.6" markerEnd="url(#aSky)" />
-      <SvgText x="252" y="48" fill="#7DD3FC" fontSize="9" fontWeight="700">"CPython Lock" (long)</SvgText>
+      <SvgText x="248" y="42" fill="#7DD3FC" fontSize="9" fontWeight="700">"CPython Lock"</SvgText>
+      <SvgText x="248" y="53" fill="#94A3B8" fontSize="7.8">(long doc)</SvgText>
 
       {/* Small angle arc */}
       <Path d="M 96 120 A 56 56 0 0 1 104 128" fill="none" stroke="#FDE68A" strokeWidth="2" />

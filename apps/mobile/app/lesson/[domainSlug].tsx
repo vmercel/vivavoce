@@ -18,6 +18,7 @@ export default function LessonDomainRoute() {
     level?: string;
     mode?: string;
     lessonId?: string;
+    step?: string;
     returnToQuestionId?: string;
   }>();
 
@@ -29,6 +30,11 @@ export default function LessonDomainRoute() {
   const lessonId =
     typeof params.lessonId === 'string' && params.lessonId.trim().length > 0
       ? params.lessonId.trim()
+      : undefined;
+
+  const initialStep =
+    typeof params.step === 'string' && /^\d+$/.test(params.step.trim())
+      ? Number(params.step.trim())
       : undefined;
 
   const returnToQuestionId =
@@ -43,6 +49,7 @@ export default function LessonDomainRoute() {
       level={parseLevel(typeof params.level === 'string' ? params.level : undefined)}
       mode={typeof params.mode === 'string' ? params.mode : undefined}
       lessonId={lessonId}
+      initialStep={initialStep}
       returnToQuestionId={returnToQuestionId}
     />
   );
