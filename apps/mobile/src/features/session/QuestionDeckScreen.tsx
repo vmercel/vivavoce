@@ -726,7 +726,7 @@ export function QuestionDeckScreen({
       transcript: context.draftTranscript,
       durationSec: Math.max(durationSec, 12),
       audioUri: null,
-      hint: 'Simulator voice fallback active — dictate with your Mac mic, type, or test a rubric preset below.',
+      hint: 'Simulator voice fallback active: dictate with your Mac mic, type, or test a rubric preset below.',
     });
   }, [context.draftTranscript, currentCard, recorder, send, submitForGrading]);
 

@@ -85,7 +85,7 @@ export const BILLING_PLANS: BillingAndReferralStatus['plans'] = [
     priceYearlyUsd: 18,
     badge: 'MOST POPULAR',
     features: [
-      'Unlock ALL Levels (L1–L5 War-Room)',
+      'Unlock ALL Levels (L1-L5 Scenarios)',
       'Unlimited Voice Grading',
       'FSRS Weakness Crusher',
       'Timed Mock Interviews',
@@ -320,7 +320,7 @@ function buildSeededDomainProposals(): DomainProposal[] {
       status: 'refining',
       refinedCurriculum: [],
       sttGlossary: ['Kubernetes', 'CrashLoopBackOff', 'OOMKilled', 'etcd', 'HPA', 'KEDA', 'PodDisruptionBudget', 'CNI'],
-      adminNotes: 'High learner demand — ready for 15-topic L1-L5 curriculum refinement.',
+      adminNotes: 'High learner demand; ready for 15-topic L1-L5 curriculum refinement.',
       createdAt: daysAgoDate(2).toISOString(),
       updatedAt: nowIso,
     },
@@ -1541,7 +1541,7 @@ export class VivavoRepository {
       return {
         ok: false,
         statusCode: 400,
-        error: 'All difficulty levels (L1–L5) are already unlocked.',
+        error: 'All difficulty levels (L1-L5) are already unlocked.',
         billing: this.getBillingAndReferralStatus(userId),
       };
     }
@@ -1677,7 +1677,7 @@ export class VivavoRepository {
     return {
       date: today,
       title: 'Daily Bar-Raiser Sprint',
-      subtitle: '3 voice drills across your target stack — zero hints for S-Rank.',
+      subtitle: '3 voice drills across your target stack. Zero hints for S-Rank.',
       questions: orderedQuestions,
     };
   }
@@ -1904,7 +1904,7 @@ export class VivavoRepository {
       communicationAssessment: gradeOutput.communicationAssessment,
       ephemeralModelAnswer: question.modelAnswer,
       ephemeralLockNotice:
-        'Visible only during this review — locks automatically when you swipe up to the next question.',
+        'Visible only during this review. Locks automatically when you swipe up to the next question.',
       followUpProbe: question.followUpPrompt ?? null,
       recommendedLessonId: this.catalog.getRecommendedLessonForQuestion(question.id, question.domainSlug)?.id,
       recommendedLessonTitle: this.catalog.getRecommendedLessonForQuestion(question.id, question.domainSlug)?.title,
@@ -2428,7 +2428,7 @@ export class VivavoRepository {
       {
         id: 'track-python-core',
         title: 'Python Internals & Concurrency Gauntlet',
-        levelLabel: 'L3–L5 · 30 min',
+        levelLabel: 'L3-L5 | 30 min',
         durationMinutes: 30,
         domains: ['python'],
         questionIds: pickIds(['python'], 1, 5),

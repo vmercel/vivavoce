@@ -159,7 +159,7 @@ describe('@vivavo/api routes & local-mode behavior', () => {
       expect(sttRes.statusCode).toBe(200);
       expect(sttRes.json()).toEqual({
         available: false,
-        reason: 'GROQ_API_KEY not configured — using on-device/text transcript',
+        reason: 'GROQ_API_KEY not configured, using on-device/text transcript',
       });
     } finally {
       await app.close();

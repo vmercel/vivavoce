@@ -206,7 +206,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
       const res = await webApi.adminAutoDraftProposal(selectedProposal.id);
       setProposals((prev) => prev.map((p) => (p.id === res.proposal.id ? res.proposal : p)));
       syncEditableProposal(res.proposal);
-      flash(`Drafted ${res.proposal.refinedCurriculum.length} progressive L1–L5 topics (${res.draftSource}).`);
+      flash(`Drafted ${res.proposal.refinedCurriculum.length} progressive L1-L5 topics (${res.draftSource}).`);
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Auto-draft failed.');
     } finally {
@@ -526,7 +526,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
                   val:
                     overview.stats.avgCommunicationScore !== null
                       ? `${overview.stats.avgCommunicationScore}%`
-                      : '—',
+                      : '-',
                   color: '#06e5c3',
                 },
               ].map((kpi) => (
@@ -602,8 +602,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
                 Domain Proposals & Skill-Driven Generator
               </h1>
               <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
-                Review learner proposals, refine the progressive L1–L5 syllabus, and launch our
-                skill-validated lesson & strict-rubric generation engine.
+                Review learner proposals, refine the progressive L1-L5 syllabus, and run the
+                lesson and rubric generator.
               </p>
             </div>
 
@@ -1070,7 +1070,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToLanding }) => 
                       <td>
                         <span className="brand-pill">{u.subscriptionTier.toUpperCase()}</span>
                       </td>
-                      <td>L1–L{u.unlockedMaxLevel}</td>
+                      <td>L1-L{u.unlockedMaxLevel}</td>
                       <td>
                         <code>{u.bonusPoints} pts</code>
                       </td>

@@ -125,8 +125,8 @@ export function UpgradeModal({
     haptics.buttonPress();
     try {
       await Share.share({
-        title: 'Join me on VivaVoce — Voice-First Tech Interview Dojo',
-        message: `Level up your Python, ML, Data Science, MLOps & GenAI interview answers with strict voice grading on VivaVoce! Use my invite code ${billing.referralCode} for +${billing.pointsPerInvite} bonus points toward unlocking L2–L5 drills free.`,
+        title: 'Join me on VivaVoce: Voice-First Tech Interview Prep',
+        message: `Practice Python, ML, Data Science, MLOps, and GenAI interview answers with strict voice grading on VivaVoce. Use my invite code ${billing.referralCode} for +${billing.pointsPerInvite} bonus points toward unlocking L2-L5 drills free.`,
       });
     } catch {
       // User dismissed share sheet
@@ -240,8 +240,8 @@ export function UpgradeModal({
           tone: 'success',
           message:
             tier === 'pro'
-              ? 'Welcome to VivaVoce Pro ($2/mo)! All Levels L1–L5 are now unlocked.'
-              : 'Welcome to Career Accelerator ($5/mo)! All L1–L5 War-Rooms unlocked.',
+              ? 'Welcome to VivaVoce Pro ($2/mo). Levels L1-L5 are now unlocked.'
+              : 'Welcome to Career Accelerator ($5/mo). Levels L1-L5 are now unlocked.',
         });
       }
     } catch (err) {
@@ -319,7 +319,7 @@ export function UpgradeModal({
                   </Text>
                 </View>
                 <Text style={[styles.modalTitle, { color: colors.text }]}>
-                  Unlock L2–L5 Mastery
+                  Unlock L2-L5 Drills
                 </Text>
               </View>
 
@@ -422,7 +422,7 @@ export function UpgradeModal({
                             : 'VivaVoce Pro Active ($2/mo)'}
                         </Text>
                         <Text style={[styles.activeProSub, { color: colors.textSecondary }]}>
-                          All Levels L1–L5, Boss War-Rooms & Mock Gauntlets unlocked
+                          All Levels L1-L5, Boss Scenarios & Mock Loops unlocked
                         </Text>
                       </View>
                     </View>
@@ -464,7 +464,7 @@ export function UpgradeModal({
                 </GlassCard>
               ) : null}
 
-              {/* OPTION A — Invite Friends & Earn Upper Tiers Free */}
+              {/* OPTION A: Invite Friends & Earn Upper Tiers Free */}
               <View style={styles.sectionHeaderRow}>
                 <View style={styles.optionPill}>
                   <Gift size={12} color="#06E5C3" strokeWidth={2.5} />
@@ -477,10 +477,10 @@ export function UpgradeModal({
 
               <GlassCard elevated accentColor={colors.primary} padding={16}>
                 <Text style={[styles.cardHeading, { color: colors.text }]}>
-                  Invite Friends & Unlock L2–L5 Free
+                  Invite Friends & Unlock L2-L5 Free
                 </Text>
                 <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
-                  Level 1 Cloze is always free. Share your invite code — every friend who joins awards{' '}
+                  Level 1 Cloze is always free. Share your invite code, and every friend who joins awards{' '}
                   <Text style={[styles.monoInline, { color: colors.primary }]}>
                     +{billing.pointsPerInvite} pts
                   </Text>{' '}
@@ -534,7 +534,7 @@ export function UpgradeModal({
                       <Text style={[styles.progressTitle, { color: colors.text }]}>
                         {nextLockedLevel !== null && nextCost !== null
                           ? `Unlock Level ${nextLockedLevel}`
-                          : 'All Levels L1–L5 Unlocked'}
+                          : 'All Levels L1-L5 Unlocked'}
                       </Text>
                     </View>
                     <Text style={[styles.progressFraction, { color: colors.primary }]}>
@@ -569,7 +569,7 @@ export function UpgradeModal({
                       </Text>
                     </View>
                     <Text style={[styles.progressFootText, { color: colors.textSecondary }]}>
-                      Unlocked: L1{billing.unlockedMaxLevel > 1 ? `–L${billing.unlockedMaxLevel}` : ' Free'}
+                      Unlocked: L1{billing.unlockedMaxLevel > 1 ? `-L${billing.unlockedMaxLevel}` : ' Free'}
                     </Text>
                   </View>
                 </View>
@@ -673,7 +673,7 @@ export function UpgradeModal({
                 </View>
               </GlassCard>
 
-              {/* OPTION B — Affordable Vivavo Pro ($2/month) */}
+              {/* OPTION B: Affordable VivaVoce Pro ($2/month) */}
               <View style={[styles.sectionHeaderRow, { marginTop: 4 }]}>
                 <View
                   style={[
@@ -745,7 +745,7 @@ export function UpgradeModal({
                   </View>
 
                   <Text style={[styles.proPitch, { color: colors.textSecondary }]}>
-                    Less than a coffee — unlock all 5 levels (L1–L5 War-Room), unlimited voice grading, FSRS Weakness Crusher & Mock Interviews.
+                    Less than a coffee: unlock all 5 levels (L1-L5), unlimited voice grading, FSRS Weakness Crusher, and Mock Interviews.
                   </Text>
 
                   <View style={styles.featureList}>

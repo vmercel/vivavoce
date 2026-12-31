@@ -187,7 +187,7 @@ export const FALLBACK_PROPOSALS: WebDomainProposal[] = [
     status: 'refining',
     refinedCurriculum: [],
     sttGlossary: ['Kubernetes', 'CrashLoopBackOff', 'OOMKilled', 'etcd'],
-    adminNotes: 'Queued for 15-topic L1–L5 skill generation.',
+    adminNotes: 'Queued for 15-topic L1-L5 lesson generation.',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },

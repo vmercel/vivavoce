@@ -128,8 +128,8 @@ export const LegalSupportPage: React.FC<LegalSupportPageProps> = ({ page, onBack
               <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18 }}>2. Subscriptions &amp; Billing</h2>
               <p style={{ color: 'var(--text-secondary)', lineHeight: 1.65, fontSize: 14.5 }}>
                 Level 1 drills and all domain lesson cheatsheets are free. Optional auto-renewing
-                monthly subscriptions (<strong>VivaVoce Pro — $1.99/month</strong> and{' '}
-                <strong>Career Accelerator — $4.99/month</strong>) unlock Levels 2–5 and unlimited
+                monthly subscriptions (<strong>VivaVoce Pro at $1.99/month</strong> and{' '}
+                <strong>Career Accelerator at $4.99/month</strong>) unlock Levels 2 to 5 and unlimited
                 mock interviews. Payment is charged to your Apple ID account at confirmation of
                 purchase. Subscriptions renew automatically unless cancelled at least 24 hours
                 before the end of the current period in your Apple Account Settings.
@@ -166,7 +166,7 @@ export const LegalSupportPage: React.FC<LegalSupportPageProps> = ({ page, onBack
                   <strong>Direct Engineering Support</strong>
                 </div>
                 <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
-                  Email <a href="mailto:support@vivavoce.app" style={{ color: '#06e5c3' }}>support@vivavoce.app</a> — we respond within 24 hours for billing, microphone/STT issues, or domain requests.
+                  Email <a href="mailto:support@vivavoce.app" style={{ color: '#06e5c3' }}>support@vivavoce.app</a>. We respond within 24 hours for billing, microphone/STT issues, or domain requests.
                 </p>
               </div>
 
@@ -188,8 +188,8 @@ export const LegalSupportPage: React.FC<LegalSupportPageProps> = ({ page, onBack
               <ul style={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: 14.5 }}>
                 <li>
                   <strong>Why does VivaVoce request Microphone access?</strong> VivaVoce is a
-                  voice-first interview coach—you answer technical prompts aloud and receive strict
-                  rubric + speaking articulation feedback.
+                  voice-first interview coach. You answer technical prompts aloud and receive strict
+                  rubric and speaking articulation feedback.
                 </li>
                 <li>
                   <strong>How do I cancel or manage my subscription?</strong> Open iOS{' '}

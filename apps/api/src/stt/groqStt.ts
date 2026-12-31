@@ -62,7 +62,7 @@ export async function transcribeAudioWithGroq(params: GroqSttParams): Promise<Gr
   if (!env.groqApiKey) {
     return {
       available: false,
-      reason: 'GROQ_API_KEY not configured — using on-device/text transcript',
+      reason: 'GROQ_API_KEY not configured, using on-device/text transcript',
     };
   }
 
@@ -130,7 +130,7 @@ export async function transcribeAudioWithGroq(params: GroqSttParams): Promise<Gr
       available: false,
       provider: 'groq',
       model: GROQ_WHISPER_MODEL,
-      reason: `Groq STT unreachable — falling back to on-device/text transcript (${message})`,
+      reason: `Groq STT unreachable, falling back to on-device/text transcript (${message})`,
     };
   }
 }

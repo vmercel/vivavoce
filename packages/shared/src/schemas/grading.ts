@@ -174,7 +174,7 @@ export const EphemeralGradeResultSchema = z.object({
   communicationAssessment: CommunicationAssessmentSchema.optional(),
   ephemeralModelAnswer: ModelAnswerSchema,
   ephemeralLockNotice: z.string().default(
-    'Visible only during this review — locks automatically when you swipe up to the next question.'
+    'Visible only during this review. Locks automatically when you swipe up to the next question.'
   ),
   followUpProbe: z.string().nullable().optional(),
   recommendedLessonId: z.string().optional(),

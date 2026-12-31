@@ -40,7 +40,7 @@ const DEMO_CANDIDATES: DemoCandidate[] = [
     wpm: 142,
     fillers: 0,
     transcript:
-      'In SQLAlchemy, lazy-loading order.items inside the loop triggers 1 parent query plus N per-order round trips—480ms P99. Replace it with selectinload or joinedload(Order.items) to eager-load in a single round trip (~18ms) and verify row counts in EXPLAIN ANALYZE.',
+      'In SQLAlchemy, lazy-loading order.items inside the loop triggers 1 parent query plus N per-order round trips (480ms P99). Replace it with selectinload or joinedload(Order.items) to eager-load in a single round trip (~18ms) and verify row counts in EXPLAIN ANALYZE.',
     guardrailBanner: 'All 9 Anti-Leniency Guardrails Passed · S-Rank Delivery Gate Cleared (94%)',
     claims: [
       { label: 'Root Cause: 1+N serial lazy-load round trips', status: 'hit', pts: '45/45' },
@@ -66,7 +66,7 @@ const DEMO_CANDIDATES: DemoCandidate[] = [
       { label: 'Fix: joinedload / selectinload eager fetch', status: 'partial', pts: '22/45' },
       { label: 'Depth: EXPLAIN ANALYZE + 27× latency delta', status: 'miss', pts: '0/15' },
     ],
-    slipNote: 'Detected STT slurring: "sequel alchemy" → SQLAlchemy, "joint load" → joinedload. Slow down from 184 WPM to 130–155 WPM.',
+    slipNote: 'Detected STT slurring: "sequel alchemy" instead of SQLAlchemy, "joint load" instead of joinedload. Slow down from 184 WPM to 130-155 WPM.',
   },
   {
     id: 'buzzword',
@@ -215,7 +215,7 @@ export const VoiceBarRaiserSimulator: React.FC = () => {
         >
           Spoken Whisper-v3 Transcript
         </div>
-        “{active.transcript}”
+        "{active.transcript}"
       </div>
 
       {/* Guardrail Verdict Banner */}
@@ -337,7 +337,7 @@ export const VoiceBarRaiserSimulator: React.FC = () => {
 const BAD_SPANS = [
   { id: 's1', label: 'GET /api/orders', service: 'FastAPI', start: 0, dur: 480, color: '#f59e0b', detail: 'Handler blocked waiting on 1 + 40 serial ORM lazy queries.' },
   { id: 's2', label: 'SELECT * FROM orders LIMIT 40', service: 'PostgreSQL', start: 8, dur: 14, color: '#38bdf8', detail: '1 parent query returns 40 order rows (14ms).' },
-  { id: 's3', label: 'SELECT * FROM items WHERE order_id=1', service: 'SQLAlchemy', start: 26, dur: 105, color: '#f43f5e', detail: 'Lazy-load round trips #1–#10 inside Python for-loop.' },
+  { id: 's3', label: 'SELECT * FROM items WHERE order_id=1', service: 'SQLAlchemy', start: 26, dur: 105, color: '#f43f5e', detail: 'Lazy-load round trips #1-#10 inside Python for-loop.' },
   { id: 's4', label: 'SELECT * FROM items WHERE order_id=11..25', service: 'SQLAlchemy', start: 138, dur: 155, color: '#f43f5e', detail: 'Pool checkout contention under concurrent traffic.' },
   { id: 's5', label: 'SELECT * FROM items WHERE order_id=26..40', service: 'SQLAlchemy', start: 300, dur: 170, color: '#f43f5e', detail: 'Tail latency explodes to 480ms P99.' },
 ];

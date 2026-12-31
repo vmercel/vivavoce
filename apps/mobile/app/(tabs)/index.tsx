@@ -423,7 +423,7 @@ export default function HomeDojoScreen() {
               </View>
               <Text style={[styles.weaknessSubtitle, { color: colors.textSecondary }]}>
                 {analytics.dueReviewCount > 0
-                  ? `${analytics.dueReviewCount} missed concept${analytics.dueReviewCount === 1 ? '' : 's'} queued by spaced repetition — crush red flags before they decay.`
+                  ? `${analytics.dueReviewCount} missed concept${analytics.dueReviewCount === 1 ? '' : 's'} queued by spaced repetition. Clear red flags before they fade.`
                   : 'Reinforce tough rubric claims and lock in S-Rank recall with FSRS scheduling.'}
               </Text>
             </View>
@@ -432,7 +432,7 @@ export default function HomeDojoScreen() {
           </View>
         </GlassCard>
 
-        {/* Invite Friends · +250 Pts → Unlock L2–L5 Free Card */}
+        {/* Invite Friends (+250 Pts to Unlock L2-L5 Free) */}
         <GlassCard
           elevated
           accentColor={isPro ? colors.primary : colors.accent}
@@ -469,7 +469,7 @@ export default function HomeDojoScreen() {
                 <Text style={[styles.inviteTitle, { color: colors.text }]} numberOfLines={1}>
                   {isPro
                     ? 'VivaVoce Pro · All Levels Unlocked'
-                    : 'Invite Friends · +250 Pts → Unlock L2–L5 Free'}
+                    : 'Invite Friends: +250 Pts to Unlock L2-L5 Free'}
                 </Text>
               </View>
               <Text style={[styles.inviteSub, { color: colors.textSecondary }]}>

@@ -4301,7 +4301,7 @@ function ComparisonTableView({
                     ]}
                     numberOfLines={expanded ? undefined : 2}
                   >
-                    {row.values[cIdx] ?? '—'}
+                    {row.values[cIdx] ?? '-'}
                   </RichText>
                 </View>
               ))}

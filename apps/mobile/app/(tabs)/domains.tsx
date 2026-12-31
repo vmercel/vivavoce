@@ -321,10 +321,10 @@ export default function DomainsExplorerScreen() {
               numberOfLines={1}
             >
               {isPro
-                ? 'VivaVoce Pro · All Levels L1–L5 Unlocked'
+                ? 'VivaVoce Pro | All Levels L1-L5 Unlocked'
                 : billing.nextLockedLevel
-                  ? `Free · L1${billing.unlockedMaxLevel > 1 ? `–L${billing.unlockedMaxLevel}` : ''} Free · ${billing.bonusPoints} Bonus Pts · Unlock L${billing.nextLockedLevel}`
-                  : `Free · L1–L5 Unlocked · ${billing.bonusPoints} Bonus Pts`}
+                  ? `Free | L1${billing.unlockedMaxLevel > 1 ? `-L${billing.unlockedMaxLevel}` : ''} Free | ${billing.bonusPoints} Bonus Pts | Unlock L${billing.nextLockedLevel}`
+                  : `Free | L1-L5 Unlocked | ${billing.bonusPoints} Bonus Pts`}
             </Text>
           </View>
           <ChevronRight
@@ -363,7 +363,7 @@ export default function DomainsExplorerScreen() {
                 accessibilityState={{ selected: isActive }}
                 accessibilityLabel={
                   isLocked
-                    ? `${opt.label} locked — tap to unlock`
+                    ? `${opt.label} locked, tap to unlock`
                     : opt.label
                 }
                 style={[
@@ -452,7 +452,7 @@ export default function DomainsExplorerScreen() {
               <Sparkles size={14} color={colors.primary} />
               <Text style={[styles.explainerDesc, { color: colors.textSecondary, flex: 1 }]}>
                 <Text style={{ color: colors.text, fontWeight: '700' }}>
-                  Full L1–L5 Progression:{' '}
+                  Full L1-L5 Progression:{' '}
                 </Text>
                 L1 Beginner Fill-in-the-Blank Cloze → L2 Bug Hunt → L3 Trade-Offs → L4 Critique → L5 Principal War-Room Scenario.
               </Text>
@@ -498,7 +498,7 @@ export default function DomainsExplorerScreen() {
                   { color: colors.textSecondary },
                 ]}
               >
-                Propose this domain to our curriculum team. Top-voted domains get refined and generated into full L1–L5 visual lessons & voice drills.
+                Propose this domain to our curriculum team. Top-voted domains are reviewed and turned into L1-L5 visual lessons and voice drills.
               </Text>
               <AnimatedButton
                 label={`Propose "${searchQuery.trim().slice(0, 18)}"`}
@@ -860,7 +860,7 @@ export default function DomainsExplorerScreen() {
             </View>
 
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
-              Suggest any technical domain. Admins review community requests, refine the 15-topic L1–L5 syllabus, and launch our skill-driven lesson generator.
+              Suggest any technical domain. Admins review community requests, refine the 15-topic L1-L5 syllabus, and run the lesson generator.
             </Text>
 
             <View style={styles.modalFields}>

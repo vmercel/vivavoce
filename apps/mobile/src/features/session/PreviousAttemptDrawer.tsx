@@ -530,7 +530,7 @@ export function PreviousAttemptDrawer({
 
                   <GlassCard padding={14} style={styles.transcriptCard}>
                     <Text style={[styles.transcriptText, { color: colors.text }]}>
-                      “{activeAttempt.transcript}”
+                      "{activeAttempt.transcript}"
                     </Text>
                   </GlassCard>
                 </View>

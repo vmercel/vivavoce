@@ -536,7 +536,7 @@ export function LessonDeckScreen({
     if (bookmarkedLessons.length === 0) return;
     haptics.buttonPress();
     const lines = [
-      `VivaVoce Cheat Sheet — ${domain?.name ?? domainToken.label}`,
+      `VivaVoce Cheat Sheet: ${domain?.name ?? domainToken.label}`,
       '',
       ...bookmarkedLessons.map((item, idx) => {
         const concept = stripMarkdown(item.howToRead || item.factSummary);
@@ -1497,7 +1497,7 @@ export function LessonDeckScreen({
                     >
                       <Sparkles size={15} color={colors.primary} />
                       <Text style={[styles.deepDiveQuizCtaText, { color: colors.primary }]}>
-                        Test Yourself — 10-Sec Quick Check
+                        Test Yourself: 10-Sec Quick Check
                       </Text>
                       <ArrowRight size={14} color={colors.primary} />
                     </Pressable>

@@ -479,7 +479,7 @@ export async function registerApiRoutes(
       if (!env.hasGroq) {
         return {
           available: false,
-          reason: 'GROQ_API_KEY not configured — using on-device/text transcript',
+          reason: 'GROQ_API_KEY not configured, using on-device/text transcript',
         };
       }
       return reply.status(400).send({

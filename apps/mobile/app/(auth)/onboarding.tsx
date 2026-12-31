@@ -414,7 +414,7 @@ export default function OnboardingScreen() {
                 </Text>
               </View>
               <Text style={[styles.sampleQuote, { color: colors.text }]}>
-                “KV caching stores past attention keys and values so autoregressive decoding avoids O(n²) recomputation.”
+                "KV caching stores past attention keys and values so autoregressive decoding avoids O(n²) recomputation."
               </Text>
             </GlassCard>
 
@@ -427,7 +427,7 @@ export default function OnboardingScreen() {
                 onPress={handleToggleCalibrationMic}
                 label={
                   recorder.isRecording
-                    ? `Listening · ${recorder.durationSec.toFixed(1)}s — Tap to stop`
+                    ? `Listening (${recorder.durationSec.toFixed(1)}s), tap to stop`
                     : micCalibrated
                       ? 'Mic Verified · Tap to re-test'
                       : 'Tap orb to test microphone'

@@ -435,7 +435,7 @@ export default function ProgressAnalyticsScreen() {
                 </Text>
               </View>
               <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
-                Misconceptions that cap your score — eliminate them directly
+                Misconceptions that cap your score. Fix them directly.
               </Text>
             </View>
           </View>
@@ -637,7 +637,7 @@ export default function ProgressAnalyticsScreen() {
                   COMMUNICATION
                 </Text>
                 <Text style={[styles.telemetryVal, { color: colors.text }]}>
-                  {analytics.speakingSummary.avgCommunicationScore ?? '—'}
+                  {analytics.speakingSummary.avgCommunicationScore ?? '-'}
                   <Text style={[styles.telemetryUnit, { color: colors.textMuted }]}>
                     /100
                   </Text>
@@ -674,7 +674,7 @@ export default function ProgressAnalyticsScreen() {
                   ARTICULATION
                 </Text>
                 <Text style={[styles.telemetryVal, { color: colors.text }]}>
-                  {analytics.speakingSummary.avgArticulationScore ?? '—'}
+                  {analytics.speakingSummary.avgArticulationScore ?? '-'}
                   <Text style={[styles.telemetryUnit, { color: colors.textMuted }]}>
                     /100
                   </Text>
@@ -699,7 +699,7 @@ export default function ProgressAnalyticsScreen() {
           ) : null}
         </GlassCard>
 
-        {/* Attempt History — STRICT ANTI-SPOILER ENFORCED */}
+        {/* Attempt History (Anti-Spoiler Enforced) */}
         <View style={styles.historySection}>
           <View style={styles.historyHeader}>
             <Text style={[TYPOGRAPHY.h2, { color: colors.text }]}>
@@ -867,7 +867,7 @@ export default function ProgressAnalyticsScreen() {
                             { color: colors.text },
                           ]}
                         >
-                          “{item.transcript}”
+                          "{item.transcript}"
                         </Text>
                       </View>
                     ) : null}
@@ -893,7 +893,7 @@ export default function ProgressAnalyticsScreen() {
                           style={[styles.lockedPillText, { color: '#FCD34D' }]}
                           numberOfLines={2}
                         >
-                          🔒 Model answer locked — Re-answer to view correction
+                          Model answer locked. Re-answer to view correction.
                         </Text>
                       </View>
 

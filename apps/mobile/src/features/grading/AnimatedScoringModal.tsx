@@ -520,7 +520,7 @@ function ClaimWaterfallItem({
           ]}
         >
           <Text style={[styles.evidenceText, { color: colors.textSecondary }]}>
-            “{claim.evidenceQuote}”
+            "{claim.evidenceQuote}"
           </Text>
         </View>
       ) : null}
@@ -1084,7 +1084,7 @@ export function AnimatedScoringModal({
                         </View>
                         <Text style={styles.redFlagLabel}>{rf.label}</Text>
                         <Text style={styles.redFlagQuote}>
-                          “{rf.evidenceQuote}”
+                          "{rf.evidenceQuote}"
                         </Text>
                       </Animated.View>
                     ))}
@@ -1341,7 +1341,7 @@ export function AnimatedScoringModal({
                             </Pressable>
                           </View>
                           <Text style={[styles.tooltipQuote, { color: colors.text }]}>
-                            “{selectedSpan.text}”
+                            "{selectedSpan.text}"
                           </Text>
                           <Text
                             style={[styles.tooltipNote, { color: colors.textSecondary }]}
@@ -1504,7 +1504,7 @@ export function AnimatedScoringModal({
                                     {comm.suspectedArticulationSlips.map((slip, idx) => (
                                       <View key={`${slip.heard}_${idx}`} style={styles.slipRow}>
                                         <View style={styles.slipPillRow}>
-                                          <Text style={styles.slipHeard}>“{slip.heard}”</Text>
+                                          <Text style={styles.slipHeard}>"{slip.heard}"</Text>
                                           <Text style={styles.slipArrow}>→</Text>
                                           <Text style={styles.slipIntended}>{slip.likelyIntended}</Text>
                                         </View>
@@ -1597,7 +1597,7 @@ export function AnimatedScoringModal({
                           <View style={styles.ephemeralPill}>
                             <LockOpen size={12} color="#FBBF24" />
                             <Text style={styles.ephemeralPillText}>
-                              Ephemeral Unlock — locks when you swipe up
+                              Ephemeral Unlock: locks when you swipe up
                             </Text>
                           </View>
 

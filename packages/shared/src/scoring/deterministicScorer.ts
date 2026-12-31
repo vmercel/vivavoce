@@ -365,7 +365,7 @@ export function assessCommunicationDeterministic(
         slips.push({
           heard,
           likelyIntended: rule.likelyIntended,
-          note: `STT transcribed "${heard}" — enunciate "${rule.likelyIntended}" cleanly with crisp consonants.`,
+          note: `STT transcribed "${heard}". Enunciate "${rule.likelyIntended}" cleanly with crisp consonants.`,
         });
       }
     }
@@ -487,11 +487,11 @@ export function assessCommunicationDeterministic(
     strengths.push(`Composed executive cadence (${telemetry.wpm} WPM).`);
   } else if (paceBand === 'rushed') {
     coachingTips.push(
-      `Slow down from ${telemetry.wpm} WPM toward 130–155 WPM — rushing causes slurred technical terms and STT errors.`
+      `Slow down from ${telemetry.wpm} WPM toward 130-155 WPM. Rushing causes slurred technical terms and STT errors.`
     );
   } else if (paceBand === 'slow' && wordCount >= 5) {
     coachingTips.push(
-      `Increase speaking tempo from ${telemetry.wpm} WPM toward 125–155 WPM to project fluency and command.`
+      `Increase speaking tempo from ${telemetry.wpm} WPM toward 125-155 WPM to sound fluent and steady.`
     );
   }
 
@@ -500,7 +500,7 @@ export function assessCommunicationDeterministic(
   } else {
     if (telemetry.fillerCount > 0) {
       coachingTips.push(
-        `Cut ${telemetry.fillerCount} filler word${telemetry.fillerCount === 1 ? '' : 's'} (${detectedFillers.slice(0, 3).join(', ')}) — pause silently for half a second instead.`
+        `Cut ${telemetry.fillerCount} filler word${telemetry.fillerCount === 1 ? '' : 's'} (${detectedFillers.slice(0, 3).join(', ')}). Pause silently for half a second instead.`
       );
     }
     if (hesitationCount > 0) {
@@ -744,7 +744,7 @@ export function computeDeterministicScore(
       integrityViolation: true,
       rubricCeilingScore: 0,
       llmProposedScore: normalizedLlmScore,
-      strictnessRationale: 'Prompt injection detected — attempt automatically invalidated.',
+      strictnessRationale: 'Prompt injection detected. Attempt automatically invalidated.',
       guardrailsApplied: ['integrity-zero'],
     };
   }
@@ -1006,7 +1006,7 @@ export function computeDeterministicScore(
   }
 
   if (deltaTo100.length === 0) {
-    deltaTo100.push('Flawless bar-raiser response — all core mechanisms and edge-case nuances verified.');
+    deltaTo100.push('Complete response: all core mechanisms and edge-case details verified.');
   }
 
   return {

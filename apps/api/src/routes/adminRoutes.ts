@@ -108,7 +108,7 @@ export async function registerAdminRoutes(
     const parsed = CreateDomainProposalBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
-        error: 'Please enter a valid domain name (2–80 characters).',
+        error: 'Please enter a valid domain name (2-80 characters).',
         issues: parsed.error.issues,
       });
     }

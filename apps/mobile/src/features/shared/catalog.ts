@@ -135,7 +135,7 @@ export const ROLE_GAUNTLETS: RoleGauntlet[] = [
   {
     id: 'mock-senior-ml',
     title: 'Senior ML Engineer',
-    roleTag: 'L4–L5 Bar',
+    roleTag: 'L4-L5 Bar',
     primaryDomain: 'ml',
     domains: ['ml', 'python', 'mlops'],
     durationMinutes: 18,
@@ -456,7 +456,7 @@ export function getFallbackBillingStatus(displayName?: string): BillingAndReferr
         features: [
           'Level 1 Apprentice Cloze across all 6 domains',
           'Illustrated pre-assessment cheatsheets',
-          'Earn +250 bonus pts/invite to unlock L2–L5 free',
+          'Earn +250 bonus pts/invite to unlock L2-L5 free',
         ],
       },
       {

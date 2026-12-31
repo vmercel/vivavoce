@@ -1,7 +1,7 @@
 {
-  "name": "VivaVoce — Voice-First Technical Interview Mastery",
+  "name": "VivaVoce: Voice-First Technical Interview Prep",
   "short_name": "VivaVoce",
-  "description": "Speak it right. Earn the bar. Visual-first illustrated engineering mastery with strict Bar-Raiser voice grading.",
+  "description": "Speak it right. Earn the bar. Visual lessons and strict voice grading for engineering interviews.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#070B14",

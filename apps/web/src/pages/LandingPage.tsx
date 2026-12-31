@@ -257,16 +257,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div>
             <div className="eyebrow">
               <Mic size={13} />
-              VOICE-FIRST · VISUAL-FIRST · 9 ANTI-LENIENCY GUARDRAILS
+              VOICE-FIRST | VISUAL LESSONS | 9 GRADING GUARDRAILS
             </div>
             <h1 className="hero-title">
               Speak it right. <span className="gradient-text">Earn the bar.</span>
             </h1>
             <p className="hero-copy">
-              VivaVoce trains engineers to master real production systems—and defend them aloud under
-              Bar-Raiser scrutiny. Swipe through interactive traces, vector math diagrams, and
-              code-cloze slides, then answer by voice against a strict rubric + articulation engine
-              that never hands out free points.
+              VivaVoce helps engineers learn production systems and explain them clearly out loud.
+              Study interactive traces, vector math diagrams, and side-by-side code slides, then
+              answer by voice against a strict rubric and speaking coach that never gives free points.
             </p>
 
             {/* Primary App Store & Google Play CTAs */}
@@ -334,14 +333,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section id="diagrams" className="section">
         <div className="container">
           <div className="section-header">
-            <div className="section-kicker">Interactive Visual Learning · Zero Fluff</div>
+            <div className="section-kicker">Interactive Visual Learning</div>
             <h2 className="section-title">
-              Real production traces & textbook vector diagrams—never static walls of text.
+              Real production traces and interactive vector diagrams.
             </h2>
             <p className="section-desc">
-              Every VivaVoce lesson is anchored to a domain-authentic artifact: interactive Bad ⇄ Fixed
-              latency waterfalls, animated neural architectures with real mathematical equations,
-              production terminal logs, and executable code comparisons with explicit runtime outputs.
+              Every VivaVoce lesson pairs a concise explanation with a real engineering artifact:
+              Bad vs. Fixed latency waterfalls, animated neural architectures with textbook math
+              equations, production logs, and executable code with clear runtime outputs.
             </p>
           </div>
 
@@ -352,18 +351,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* HOW IT WORKS — 3-STAGE MASTERY LOOP */}
+      {/* HOW IT WORKS: 3-STAGE LOOP */}
       <section id="how-it-works" className="section">
         <div className="container">
           <div className="section-header">
-            <div className="section-kicker">The Bar-Raiser Loop</div>
+            <div className="section-kicker">How VivaVoce Works</div>
             <h2 className="section-title">
-              Built to eliminate the illusion of competence.
+              Active recall instead of passive scrolling.
             </h2>
             <p className="section-desc">
-              Passive flashcards fool you into recognizing terms without being able to explain them
-              in an interview room. VivaVoce forces active recall, strict claim verification, and
-              spoken articulation mastery.
+              Reading flashcards makes terms look familiar without testing whether you can explain
+              them in an interview. VivaVoce combines visual lessons, spoken recall, and strict
+              claim verification.
             </p>
           </div>
 
@@ -384,12 +383,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <BookOpen size={20} color="#06e5c3" />
               </div>
               <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 18 }}>
-                1. Progressive Visual Lessons (L1 → L5)
+                1. Progressive Visual Lessons (L1 to L5)
               </h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                Master 15 canonical topics per domain in strict progression—starting with L1
-                foundational fill-in-the-blank cloze and advancing to L5 multi-region war-room
-                architecture, with inline checkpoints every few slides.
+                Work through 15 core topics per domain in order, from L1 fill-in-the-blank
+                fundamentals to L5 production architecture scenarios, with quick checkpoints along
+                the way.
               </p>
             </div>
 
@@ -409,12 +408,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <ShieldCheck size={20} color="#a78bfa" />
               </div>
               <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 18 }}>
-                2. Strict 9-Guardrail Voice & Articulation Grader
+                2. Strict Voice & Articulation Grader
               </h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                Most LLMs grade lazily. VivaVoce enforces an 85/15 rubric ceiling, buzzword-soup traps,
-                critical red-flag hard caps, and 5-dimension communication scoring (articulation
-                clarity, STT slip inference, fillers, cadence, and executive confidence).
+                Most LLM graders are too generous. VivaVoce enforces an 85/15 rubric ceiling,
+                buzzword traps, and red-flag score caps, while scoring articulation clarity,
+                fillers, pace, structure, and delivery confidence.
               </p>
             </div>
 
@@ -434,12 +433,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <Lock size={20} color="#f59e0b" />
               </div>
               <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 18 }}>
-                3. Ephemeral Answer Lock & FSRS Spaced Repetition
+                3. Ephemeral Answer Lock & Spaced Repetition
               </h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                See the ideal answer once immediately after grading. Swipe up to the next question
-                and it locks forever—swipe right to review your own past transcript & score, then
-                re-answer cleanly to climb from C to S-Rank.
+                See the ideal answer once right after grading. When you swipe to the next question,
+                it locks again. Swipe right to review your previous transcript and score, then
+                re-answer to earn a higher rank.
               </p>
             </div>
           </div>
@@ -461,13 +460,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             <div className="section-header" style={{ marginBottom: 0 }}>
               <div className="section-kicker">
-                Searchable Curriculum · {apiLive ? 'Live Supabase Sync' : 'Launch Catalog'}
+                Searchable Curriculum ({apiLive ? 'Live Sync' : 'Launch Catalog'})
               </div>
               <h2 className="section-title">Explore domains or propose what we build next.</h2>
               <p className="section-desc">
                 Search across {domains.length} active engineering tracks and 105+ interview topics.
-                Missing your niche? Propose it—admins refine the syllabus and launch our skill-driven
-                lesson generator directly from the Admin Portal.
+                Missing a topic you need? Suggest a domain and admins can refine the syllabus and
+                generate new lessons from the Admin Portal.
               </p>
             </div>
 
@@ -527,11 +526,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <Sparkles size={26} color="#06e5c3" style={{ marginBottom: 10 }} />
               <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)' }}>
-                “{searchQuery.trim()}” isn’t live yet
+                "{searchQuery.trim()}" is not live yet
               </h3>
               <p style={{ margin: '0 auto 18px', maxWidth: 480, color: 'var(--text-secondary)', fontSize: 14 }}>
-                Propose this domain to our curriculum queue. Top-voted requests are refined by admins
-                and generated into full L1–L5 visual lessons and strict voice drills.
+                Suggest this domain to our curriculum queue. Top-voted requests are reviewed by
+                admins and built into full L1-L5 visual lessons and voice drills.
               </p>
               <button
                 type="button"
@@ -541,7 +540,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   setProposeOpen(true);
                 }}
               >
-                <Plus size={15} /> Propose “{searchQuery.trim()}”
+                <Plus size={15} /> Propose "{searchQuery.trim()}"
               </button>
             </div>
           ) : (
@@ -564,7 +563,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         border: `1px solid ${dom.accentHex}55`,
                       }}
                     >
-                      L1–L5
+                      L1-L5
                     </span>
                   </div>
                   <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
@@ -615,8 +614,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </h3>
                 </div>
                 <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-secondary)' }}>
-                  Upvote the tracks you want next—admins launch full skill-validated generation jobs
-                  straight from this queue.
+                  Upvote the tracks you want next. Admins review requests and generate full
+                  lesson decks straight from this queue.
                 </p>
               </div>
               <button
@@ -707,7 +706,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section id="pricing" className="section">
         <div className="container">
           <div className="section-header">
-            <div className="section-kicker">Accessible Pricing · Invite-to-Unlock</div>
+            <div className="section-kicker">Simple Pricing & Invite Rewards</div>
             <h2 className="section-title">Start Level 1 free forever. Upgrade for $2/month.</h2>
             <p className="section-desc">
               Every learner gets unlimited Level 1 fill-in-the-blank drills and all illustrated
@@ -731,7 +730,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Unlimited Level 1 Cloze Drills</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> All Illustrated Domain Cheatsheets</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> +250 Bonus Pts per Invited Friend</li>
-                <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Unlock L2–L5 Free with Points</li>
+                <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Unlock L2-L5 Free with Points</li>
               </ul>
             </div>
 
@@ -746,7 +745,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 $2 <span style={{ fontSize: 14, color: 'var(--text-muted)', fontWeight: 500 }}>/ month</span>
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10, fontSize: 14, color: '#e2e8f0' }}>
-                <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Full L1–L5 Principal War-Room Access</li>
+                <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Full L1-L5 Scenario & War-Room Access</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Unlimited Strict Voice + Articulation Grading</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> FSRS Spaced-Repetition Weakness Crusher</li>
                 <li style={{ display: 'flex', gap: 8 }}><Check size={16} color="#06e5c3" /> Timed Multi-Domain Mock Loops</li>
@@ -838,7 +837,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <img src="./icons/icon-192.png" alt="VivaVoce" style={{ width: 24, height: 24, borderRadius: 6 }} />
-              <span>© {new Date().getFullYear()} VivaVoce · Speak it right. Earn the bar.</span>
+              <span>© {new Date().getFullYear()} VivaVoce. Speak it right. Earn the bar.</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
               <a href="#diagrams">Diagrams</a>
@@ -881,8 +880,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
             <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
               Suggest any engineering, science, or architecture domain. Admins review community
-              requests, refine the 15-topic L1–L5 syllabus, and launch our skill-driven lesson
-              generation engine.
+              requests, refine the 15-topic L1-L5 syllabus, and run the lesson generator.
             </p>
 
             <form onSubmit={handleSubmitProposal} style={{ display: 'grid', gap: 12 }}>

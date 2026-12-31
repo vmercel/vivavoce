@@ -463,7 +463,7 @@ function ResnetSkipSvg() {
 
       {/* Backprop gradient highway callout */}
       <SvgText x="180" y="156" fill="#94A3B8" fontSize="8.8" textAnchor="middle">
-        Backprop: ∂H/∂x = ∂F/∂x + 1 — the +1 highway prevents vanishing
+        Backprop: ∂H/∂x = ∂F/∂x + 1 (the +1 path prevents vanishing gradients)
       </SvgText>
     </Svg>
   );

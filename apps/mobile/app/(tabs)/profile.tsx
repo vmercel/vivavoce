@@ -129,7 +129,7 @@ export default function ProfileSettingsScreen() {
   const exportPayloadPreview = useMemo(() => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      policy: 'Anti-Spoiler Enforced — Model answers are never persisted or exported',
+      policy: 'Anti-spoiler enforced: model answers are never persisted or exported',
       profile: {
         id: user?.id ?? 'guest',
         displayName: user?.displayName ?? 'Engineer',
@@ -479,7 +479,7 @@ export default function ProfileSettingsScreen() {
               <Text style={[styles.billingMetricVal, { color: colors.text }]}>
                 {billing.unlockedMaxLevel === 1
                   ? 'L1 Free'
-                  : `L1–L${billing.unlockedMaxLevel}`}
+                  : `L1-L${billing.unlockedMaxLevel}`}
               </Text>
             </View>
 
@@ -850,7 +850,7 @@ export default function ProfileSettingsScreen() {
             </View>
 
             <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
-              Includes your profile, Elo ratings, and spoken transcripts. Locked model answers are excluded per VivaVoce’s anti-spoiler architecture.
+              Includes your profile, Elo ratings, and spoken transcripts. Locked model answers are excluded under VivaVoce's anti-spoiler rules.
             </Text>
 
             <ScrollView
