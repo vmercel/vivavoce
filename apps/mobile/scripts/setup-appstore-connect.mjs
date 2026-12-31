@@ -127,11 +127,11 @@ async function main() {
   const privateKey = fs.readFileSync(keyPath, 'utf8');
   const jwt = createAscJwt(keyId, issuerId, privateKey);
 
-  console.log('1. Checking Bundle ID com.vivavoce.app in Apple Developer Portal...');
+  console.log(`1. Checking Bundle ID ${BUNDLE_ID} in Apple Developer Portal...`);
   const bundles = await ascRequest(jwt, 'GET', `/v1/bundleIds?filter[identifier]=${encodeURIComponent(BUNDLE_ID)}`);
   let bundleRecord = bundles.data?.find((b) => b.attributes?.identifier === BUNDLE_ID);
   if (!bundleRecord) {
-    console.log('   Registering Bundle ID com.vivavoce.app...');
+    console.log(`   Registering Bundle ID ${BUNDLE_ID}...`);
     const created = await ascRequest(jwt, 'POST', '/v1/bundleIds', {
       data: {
         type: 'bundleIds',
@@ -238,7 +238,7 @@ async function main() {
     }
   }
 
-  console.log('\n🎉 App Store Connect metadata setup complete for VivaVoce (com.vivavoce.app)!');
+  console.log(`\n🎉 App Store Connect metadata setup complete for VivaVoce (${BUNDLE_ID})!`);
 }
 
 main().catch((err) => {
