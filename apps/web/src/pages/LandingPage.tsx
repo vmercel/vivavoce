@@ -840,10 +840,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <img src="./icons/icon-192.png" alt="VivaVoce" style={{ width: 24, height: 24, borderRadius: 6 }} />
               <span>© {new Date().getFullYear()} VivaVoce · Speak it right. Earn the bar.</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
               <a href="#diagrams">Diagrams</a>
               <a href="#domains">Domains</a>
               <a href="#pricing">Pricing</a>
+              <a href="/privacy">Privacy</a>
+              <a href="/terms">Terms</a>
+              <a href="/support">Support</a>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
