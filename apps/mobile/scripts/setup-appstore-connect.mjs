@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const BUNDLE_ID = 'com.vivavoce.app';
+const BUNDLE_ID = 'com.vivavoce.ai';
 const APP_NAME = 'VivaVoce';
 
 const METADATA = {

@@ -64,6 +64,8 @@ jobs:
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "${KEYCHAIN_PASSWORD:-vivavoce-ci}" "$KEYCHAIN_PATH"
           security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          curl -sfL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$RUNNER_TEMP/AppleWWDRCAG3.cer"
+          security import "$RUNNER_TEMP/AppleWWDRCAG3.cer" -k "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASSWORD:-vivavoce-ci}" "$KEYCHAIN_PATH"
 
@@ -87,7 +89,7 @@ jobs:
             -archivePath "$RUNNER_TEMP/VivaVoce.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_IDENTITY="iPhone Distribution" \
             PROVISIONING_PROFILE_SPECIFIER="$PROVISIONING_PROFILE_NAME" \
             archive
 
@@ -111,7 +113,7 @@ jobs:
             <true/>
             <key>provisioningProfiles</key>
             <dict>
-              <key>com.vivavoce.app</key>
+              <key>com.vivavoce.ai</key>
               <string>${PROVISIONING_PROFILE_NAME}</string>
             </dict>
           </dict>

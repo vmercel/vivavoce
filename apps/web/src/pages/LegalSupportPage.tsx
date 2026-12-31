@@ -37,7 +37,7 @@ export const LegalSupportPage: React.FC<LegalSupportPageProps> = ({ page, onBack
                   VivaVoce Privacy Policy
                 </h1>
                 <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-                  Effective Date: December 31, 2026 · App Bundle ID: com.vivavoce.app
+                  Effective Date: December 31, 2026 · App Bundle ID: com.vivavoce.ai
                 </p>
               </div>
             </div>

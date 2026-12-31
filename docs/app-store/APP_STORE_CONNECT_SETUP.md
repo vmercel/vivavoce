@@ -1,6 +1,6 @@
 # VivaVoce — Apple App Store Connect Setup & Submission Kit
 
-Everything needed to configure **VivaVoce** (`com.vivavoce.app`) in **App Store Connect** — either automatically via our API script (`apps/mobile/scripts/setup-appstore-connect.mjs`) or via copy-paste in 3 minutes.
+Everything needed to configure **VivaVoce** (`com.vivavoce.ai`) in **App Store Connect** — either automatically via our API script (`apps/mobile/scripts/setup-appstore-connect.mjs`) or via copy-paste in 3 minutes.
 
 ---
 
@@ -11,7 +11,7 @@ Everything needed to configure **VivaVoce** (`com.vivavoce.app`) in **App Store 
    - **Issuer ID** (top of page)
    - **Key ID** (in the key row)
    - Download **`AuthKey_<KEY_ID>.p8`** (Apple lets you download it once)
-4. Run our zero-dependency setup script to register `com.vivavoce.app` & populate all App Store Connect metadata automatically:
+4. Run our zero-dependency setup script to register `com.vivavoce.ai` & populate all App Store Connect metadata automatically:
    ```bash
    ASC_API_KEY_ID="YOUR_KEY_ID" \
    ASC_API_ISSUER_ID="YOUR_ISSUER_ID" \
@@ -28,7 +28,7 @@ Everything needed to configure **VivaVoce** (`com.vivavoce.app`) in **App Store 
    - **Platforms:** `iOS`
    - **Name:** `VivaVoce`
    - **Primary Language:** `English (U.S.)`
-   - **Bundle ID:** `com.vivavoce.app`
+   - **Bundle ID:** `com.vivavoce.ai`
    - **SKU:** `vivavoce-ios-001`
    - **User Access:** `Full Access`
 

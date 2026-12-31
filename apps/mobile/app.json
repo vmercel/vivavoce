@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vivavoce.app",
+      "bundleIdentifier": "com.vivavoce.ai",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "VivaVoce records your spoken technical answers to transcribe and grade your interview mastery.",
@@ -17,7 +17,7 @@
       }
     },
     "android": {
-      "package": "com.vivavoce.app",
+      "package": "com.vivavoce.ai",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",

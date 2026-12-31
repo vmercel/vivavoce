@@ -108,7 +108,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const handleStoreClick = (store: 'App Store (iOS)' | 'Google Play (Android)') => {
     setStoreToast(
-      `${store} release package (com.vivavoce.app) is queued for App Store review. Install the VivaVoce PWA right now or run the Expo iOS build!`
+      `${store} release package (com.vivavoce.ai) is queued for App Store review. Install the VivaVoce PWA right now or run the Expo iOS build!`
     );
     window.setTimeout(() => setStoreToast(null), 5000);
   };
