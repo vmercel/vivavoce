@@ -50,8 +50,10 @@ export const LegalSupportPage: React.FC<LegalSupportPageProps> = ({ page, onBack
               </p>
               <ul style={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: 14.5 }}>
                 <li>
-                  <strong>Account Info:</strong> Display name, email address (verified via 6-digit
-                  OTP), and target engineering role. Guest mode requires no email address.
+                  <strong>Contact &amp; Account Info:</strong> Display name, email address (verified
+                  via 6-digit OTP), optional phone number (for account recovery, SMS OTP, and
+                  interview reminders), and target engineering role. Guest mode requires no personal
+                  contact info.
                 </li>
                 <li>
                   <strong>Voice Audio &amp; Transcripts:</strong> When you tap the microphone to
