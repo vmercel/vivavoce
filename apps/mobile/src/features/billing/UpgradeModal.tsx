@@ -261,9 +261,11 @@ export function UpgradeModal({
 
   const lockedMeta = lockedLevelContext ? LEVEL_METADATA[lockedLevelContext] : null;
 
+  if (!visible) return null;
+
   return (
     <Modal
-      visible={visible}
+      visible
       animationType="slide"
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
       onRequestClose={onClose}

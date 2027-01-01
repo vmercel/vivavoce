@@ -824,12 +824,13 @@ export default function DomainsExplorerScreen() {
       </ScrollView>
 
       {/* Propose Domain Modal */}
-      <Modal
-        visible={proposeModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setProposeModalOpen(false)}
-      >
+      {proposeModalOpen ? (
+        <Modal
+          visible
+          transparent
+          animationType="slide"
+          onRequestClose={() => setProposeModalOpen(false)}
+        >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
@@ -953,7 +954,8 @@ export default function DomainsExplorerScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+        </Modal>
+      ) : null}
 
       <UpgradeModal
         visible={upgradeModalOpen}

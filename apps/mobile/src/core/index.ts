@@ -29,6 +29,9 @@ export {
 // Haptics
 export { haptics } from './haptics/haptics';
 
+// Navigation
+export { safeCloseScreen } from './navigation/safeNav';
+
 // Audio & Voice
 export { speakText, stopSpeaking, isSpeakingAsync, type SpeakOptions } from './audio/tts';
 export {

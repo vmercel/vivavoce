@@ -820,12 +820,13 @@ export default function ProfileSettingsScreen() {
       </ScrollView>
 
       {/* Export My Data Preview Modal */}
-      <Modal
-        visible={exportModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setExportModalOpen(false)}
-      >
+      {exportModalOpen ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setExportModalOpen(false)}
+        >
         <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
           <GlassCard
             elevated
@@ -876,15 +877,17 @@ export default function ProfileSettingsScreen() {
             />
           </GlassCard>
         </View>
-      </Modal>
+        </Modal>
+      ) : null}
 
       {/* Delete Account Confirmation Modal */}
-      <Modal
-        visible={deleteModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDeleteModalOpen(false)}
-      >
+      {deleteModalOpen ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setDeleteModalOpen(false)}
+        >
         <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
           <GlassCard
             elevated
@@ -931,7 +934,8 @@ export default function ProfileSettingsScreen() {
             </View>
           </GlassCard>
         </View>
-      </Modal>
+        </Modal>
+      ) : null}
       {/* Subscription & Invite Upgrade Modal */}
       <UpgradeModal
         visible={upgradeModalOpen}

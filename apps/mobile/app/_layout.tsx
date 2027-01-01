@@ -136,7 +136,7 @@ function AppNavigator() {
           <Stack.Screen
             name="lesson/[domainSlug]"
             options={{
-              presentation: 'fullScreenModal',
+              presentation: 'card',
               animation: 'slide_from_bottom',
               headerShown: false,
               gestureEnabled: false,
@@ -145,7 +145,7 @@ function AppNavigator() {
           <Stack.Screen
             name="session/[domainSlug]"
             options={{
-              presentation: 'fullScreenModal',
+              presentation: 'card',
               animation: 'slide_from_bottom',
               headerShown: false,
               gestureEnabled: false,

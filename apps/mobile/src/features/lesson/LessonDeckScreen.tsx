@@ -37,7 +37,6 @@ import {
 import {
   Gesture,
   GestureDetector,
-  GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -64,6 +63,7 @@ import {
   haptics,
   LEVEL_COLORS,
   RADII,
+  safeCloseScreen,
   SPACING,
   speakText,
   stopSpeaking,
@@ -217,6 +217,7 @@ export function LessonDeckScreen({
 
   const domainToken = getDomainColor(domainSlug);
   const carouselRef = useRef<FlatList<LessonStorySlide>>(null);
+  const closingRef = useRef(false);
 
   const [domain, setDomain] = useState<DomainDefinition | null>(null);
   const [lessons, setLessons] = useState<LessonCard[]>([]);
@@ -257,6 +258,7 @@ export function LessonDeckScreen({
 
   useEffect(() => {
     let cancelled = false;
+    closingRef.current = false;
     setIsLoading(true);
     setError(null);
 
@@ -278,7 +280,11 @@ export function LessonDeckScreen({
         setDomain(res.domain);
         setLessons(ordered);
         setCurrentIndex(targetIndex);
-        setStepIndex(0);
+        const startStep =
+          typeof initialStep === 'number' && Number.isFinite(initialStep) && initialStep > 0
+            ? Math.floor(initialStep)
+            : 0;
+        setStepIndex(startStep);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -370,8 +376,10 @@ export function LessonDeckScreen({
   );
 
   const handleLaunchAssessment = useCallback(async () => {
-    if (isLaunchingAssessment) return;
+    if (isLaunchingAssessment || closingRef.current) return;
     setIsLaunchingAssessment(true);
+    setCheckpointOpen(false);
+    setSavedModalOpen(false);
     stopSpeaking();
     setIsReading(false);
     haptics.swipeSnap();
@@ -404,11 +412,22 @@ export function LessonDeckScreen({
   ]);
 
   const handleClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    const hadModalOpen = checkpointOpen || savedModalOpen;
+    setCheckpointOpen(false);
+    setSavedModalOpen(false);
     stopSpeaking();
     setIsReading(false);
     haptics.buttonPress();
-    router.back();
-  }, [router]);
+    if (hadModalOpen) {
+      setTimeout(() => {
+        safeCloseScreen(router, '/(tabs)' as Href);
+      }, 120);
+      return;
+    }
+    safeCloseScreen(router, '/(tabs)' as Href);
+  }, [checkpointOpen, router, savedModalOpen]);
 
   const commitGoNextConcept = useCallback(() => {
     if (activeLessons.length === 0) return;
@@ -813,8 +832,7 @@ export function LessonDeckScreen({
   };
 
   return (
-    <GestureHandlerRootView style={styles.flex}>
-      <View style={[styles.root, { backgroundColor: colors.bg }]}>
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
         {/* Subtle Midnight Aurora Top Wash */}
         <LinearGradient
           pointerEvents="none"
@@ -1167,12 +1185,13 @@ export function LessonDeckScreen({
         </View>
 
         {/* Active Recall 10-Second Micro-Checkpoint Modal */}
-        <Modal
-          visible={checkpointOpen && Boolean(currentCard.checkpoint)}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setCheckpointOpen(false)}
-        >
+        {checkpointOpen && Boolean(currentCard.checkpoint) ? (
+          <Modal
+            visible
+            transparent
+            animationType="fade"
+            onRequestClose={() => setCheckpointOpen(false)}
+          >
           <View style={styles.checkpointOverlay}>
             <View
               style={[
@@ -1281,15 +1300,17 @@ export function LessonDeckScreen({
               ) : null}
             </View>
           </View>
-        </Modal>
+          </Modal>
+        ) : null}
 
         {/* Lightweight Saved Concepts Drawer (only opens when tapping bookmark badge) */}
-        <Modal
-          visible={savedModalOpen}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setSavedModalOpen(false)}
-        >
+        {savedModalOpen ? (
+          <Modal
+            visible
+            transparent
+            animationType="slide"
+            onRequestClose={() => setSavedModalOpen(false)}
+          >
           <View style={styles.savedOverlay}>
             <Pressable style={styles.savedBackdrop} onPress={() => setSavedModalOpen(false)} />
             <View
@@ -1347,9 +1368,9 @@ export function LessonDeckScreen({
               </ScrollView>
             </View>
           </View>
-        </Modal>
+          </Modal>
+        ) : null}
       </View>
-    </GestureHandlerRootView>
   );
 }
 

@@ -215,7 +215,7 @@ export default function HomeDojoScreen() {
           glow
           accentColor={colors.primary}
           padding={18}
-          onPress={() => router.push('/(tabs)/progress' as Href)}
+          onPress={() => router.navigate('/(tabs)/progress' as Href)}
           accessibilityLabel="View full interview readiness analytics"
         >
           <View style={styles.readinessHeader}>
@@ -503,7 +503,7 @@ export default function HomeDojoScreen() {
             <Pressable
               onPress={() => {
                 haptics.tick();
-                router.push('/(tabs)/domains' as Href);
+                router.navigate('/(tabs)/domains' as Href);
               }}
               style={styles.seeAllBtn}
             >

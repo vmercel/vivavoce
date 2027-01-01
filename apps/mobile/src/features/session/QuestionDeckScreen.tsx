@@ -14,7 +14,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertTriangle,
@@ -40,7 +40,6 @@ import {
 import {
   Gesture,
   GestureDetector,
-  GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -73,6 +72,7 @@ import {
   haptics,
   RADII,
   RANK_COLORS,
+  safeCloseScreen,
   SPACING,
   speakText,
   stopSpeaking,
@@ -208,9 +208,11 @@ function TranscriptStudioModal({
     void simulatedSec;
   };
 
+  if (!visible) return null;
+
   return (
     <Modal
-      visible={visible}
+      visible
       transparent
       animationType="slide"
       statusBarTranslucent
@@ -439,6 +441,11 @@ export function QuestionDeckScreen({
 
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gradingRequestIdRef = useRef(0);
+  const closingSessionRef = useRef(false);
+
+  useEffect(() => {
+    closingSessionRef.current = false;
+  }, [domainSlug, level, mode, questionId]);
 
   const showFloatingNotice = useCallback((msg: string) => {
     setFloatingNotice(msg);
@@ -780,15 +787,28 @@ export function QuestionDeckScreen({
   }, [currentCard, markSwipeRightCoachSeen, send, showFloatingNotice]);
 
   const handleExitSession = useCallback(() => {
+    if (closingSessionRef.current) return;
+    closingSessionRef.current = true;
+    const hadModalOpen =
+      phase === 'grading' ||
+      phase === 'scoreReveal' ||
+      phase === 'confirmTranscript';
     gradingRequestIdRef.current += 1;
     if (recorder.isRecording) {
       void recorder.cancelRecording();
     }
     stopSpeaking();
+    setHintConfirmOpen(false);
     haptics.buttonPress();
     send({ type: 'EXIT_SESSION' });
-    router.back();
-  }, [recorder, router, send]);
+    if (hadModalOpen) {
+      setTimeout(() => {
+        safeCloseScreen(router, '/(tabs)' as Href);
+      }, 120);
+      return;
+    }
+    safeCloseScreen(router, '/(tabs)' as Href);
+  }, [phase, recorder, router, send]);
 
   const handleToggleTts = useCallback(() => {
     if (!currentCard) return;
@@ -819,31 +839,44 @@ export function QuestionDeckScreen({
   }, [countdownRatio, currentCard?.timeLimitSec, send]);
 
   const handleGoToLesson = useCallback(() => {
-    if (!currentCard) return;
+    if (!currentCard || closingSessionRef.current) return;
+    closingSessionRef.current = true;
+    const hadModalOpen =
+      phase === 'grading' ||
+      phase === 'scoreReveal' ||
+      phase === 'confirmTranscript';
     gradingRequestIdRef.current += 1;
     if (recorder.isRecording) {
       void recorder.cancelRecording();
     }
     stopSpeaking();
     setIsReadingPrompt(false);
+    setHintConfirmOpen(false);
     haptics.buttonPress();
 
     const targetLessonId =
       context.ephemeralGradeResult?.recommendedLessonId ??
       currentCard.recommendedLessonId;
 
+    const targetHref = buildLessonHref(currentCard.domainSlug, {
+      level,
+      lessonId: targetLessonId,
+      returnToQuestionId: currentCard.id,
+    });
+
     send({ type: 'EXIT_SESSION' });
-    router.replace(
-      buildLessonHref(currentCard.domainSlug, {
-        level,
-        lessonId: targetLessonId,
-        returnToQuestionId: currentCard.id,
-      })
-    );
+    if (hadModalOpen) {
+      setTimeout(() => {
+        router.replace(targetHref);
+      }, 120);
+      return;
+    }
+    router.replace(targetHref);
   }, [
     context.ephemeralGradeResult?.recommendedLessonId,
     currentCard,
     level,
+    phase,
     recorder,
     router,
     send,
@@ -1194,10 +1227,9 @@ export function QuestionDeckScreen({
         : 0;
 
     return (
-      <GestureHandlerRootView style={styles.flex}>
-        <View
-          style={[
-            styles.completeScreen,
+      <View
+        style={[
+          styles.completeScreen,
             {
               backgroundColor: colors.bg,
               paddingTop: Math.max(insets.top + 24, 48),
@@ -1308,7 +1340,6 @@ export function QuestionDeckScreen({
             />
           </View>
         </View>
-      </GestureHandlerRootView>
     );
   }
 
@@ -1322,8 +1353,7 @@ export function QuestionDeckScreen({
     : null;
 
   return (
-    <GestureHandlerRootView style={styles.flex}>
-      <View style={[styles.screenRoot, { backgroundColor: colors.bg }]}>
+    <View style={[styles.screenRoot, { backgroundColor: colors.bg }]}>
         {/* Ambient Domain Gradient Backdrop */}
         <LinearGradient
           colors={[
@@ -1875,7 +1905,6 @@ export function QuestionDeckScreen({
           onDismissError={() => send({ type: 'DISMISS_GRADING_ERROR' })}
         />
       </View>
-    </GestureHandlerRootView>
   );
 }
 

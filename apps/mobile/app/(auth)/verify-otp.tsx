@@ -25,6 +25,7 @@ import {
   ApiError,
   haptics,
   RADII,
+  safeCloseScreen,
   useAuthStore,
   useTheme,
 } from '../../src/core';
@@ -226,7 +227,7 @@ export default function VerifyOtpScreen() {
     if (purpose === 'signup') {
       clearPendingSignupDraft();
     }
-    router.back();
+    safeCloseScreen(router, '/(auth)/login' as Href);
   };
 
   return (

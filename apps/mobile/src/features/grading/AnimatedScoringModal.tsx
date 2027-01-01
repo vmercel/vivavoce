@@ -793,9 +793,11 @@ export function AnimatedScoringModal({
       ? result.score - result.previousBestScore
       : null;
 
+  if (!visible) return null;
+
   return (
     <Modal
-      visible={visible}
+      visible
       transparent
       animationType="fade"
       statusBarTranslucent
@@ -856,10 +858,18 @@ export function AnimatedScoringModal({
                 </View>
               ) : null}
 
-              {error ? (
+              {error || showResult ? (
                 <Pressable
-                  onPress={onDismissError}
+                  onPress={() => {
+                    if (error) {
+                      onDismissError();
+                    } else {
+                      triggerAnimatedSwipeUp();
+                    }
+                  }}
                   hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={error ? 'Close error' : 'Close score review'}
                   style={[
                     styles.topCloseBtn,
                     { backgroundColor: colors.surfaceElevated, borderColor: colors.border },

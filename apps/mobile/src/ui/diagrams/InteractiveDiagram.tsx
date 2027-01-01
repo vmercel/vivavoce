@@ -4662,13 +4662,14 @@ export function InteractiveDiagram({
     <View style={[styles.root, style]} testID={testID}>
       {renderDiagram(expanded)}
 
-      {/* True Full-Screen Obsidian Inspection Modal */}
-      <Modal
-        visible={isModalOpen}
-        animationType="fade"
-        presentationStyle="fullScreen"
-        onRequestClose={closeExpanded}
-      >
+      {/* True Full-Screen Obsidian Inspection Modal (mounted only when open) */}
+      {isModalOpen ? (
+        <Modal
+          visible
+          animationType="fade"
+          presentationStyle="fullScreen"
+          onRequestClose={closeExpanded}
+        >
         <SafeAreaView style={styles.modalFullScreen} edges={['top', 'bottom', 'left', 'right']}>
           <View style={styles.modalHeader}>
             <View style={styles.modalTitleWrap}>
@@ -4700,7 +4701,8 @@ export function InteractiveDiagram({
             </ScrollView>
           )}
         </SafeAreaView>
-      </Modal>
+        </Modal>
+      ) : null}
     </View>
   );
 }
