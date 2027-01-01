@@ -68,11 +68,11 @@ import type {
 } from '@vivavo/shared';
 import {
   apiClient,
+  closeToHome,
   getDomainColor,
   haptics,
   RADII,
   RANK_COLORS,
-  safeCloseScreen,
   SPACING,
   speakText,
   stopSpeaking,
@@ -789,6 +789,9 @@ export function QuestionDeckScreen({
   const handleExitSession = useCallback(() => {
     if (closingSessionRef.current) return;
     closingSessionRef.current = true;
+    setTimeout(() => {
+      closingSessionRef.current = false;
+    }, 450);
     const hadModalOpen =
       phase === 'grading' ||
       phase === 'scoreReveal' ||
@@ -803,11 +806,11 @@ export function QuestionDeckScreen({
     send({ type: 'EXIT_SESSION' });
     if (hadModalOpen) {
       setTimeout(() => {
-        safeCloseScreen(router, '/(tabs)' as Href);
+        closeToHome(router);
       }, 120);
       return;
     }
-    safeCloseScreen(router, '/(tabs)' as Href);
+    closeToHome(router);
   }, [phase, recorder, router, send]);
 
   const handleToggleTts = useCallback(() => {
@@ -841,6 +844,9 @@ export function QuestionDeckScreen({
   const handleGoToLesson = useCallback(() => {
     if (!currentCard || closingSessionRef.current) return;
     closingSessionRef.current = true;
+    setTimeout(() => {
+      closingSessionRef.current = false;
+    }, 450);
     const hadModalOpen =
       phase === 'grading' ||
       phase === 'scoreReveal' ||
@@ -1080,7 +1086,6 @@ export function QuestionDeckScreen({
     ]
   );
 
-  const topHudPanGesture = useMemo(() => createEdgePanGesture(), [createEdgePanGesture]);
   const bottomDockPanGesture = useMemo(() => createEdgePanGesture(), [createEdgePanGesture]);
 
   /* ========================================================================
@@ -1166,6 +1171,23 @@ export function QuestionDeckScreen({
           { backgroundColor: colors.bg, paddingTop: insets.top },
         ]}
       >
+        <Pressable
+          onPress={handleExitSession}
+          hitSlop={14}
+          accessibilityRole="button"
+          accessibilityLabel="Exit practice session"
+          style={({ pressed }) => [
+            styles.floatingCloseBtn,
+            {
+              top: Math.max(insets.top + 12, 20),
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+            },
+            pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
+          ]}
+        >
+          <X size={18} color={colors.textSecondary} />
+        </Pressable>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={[styles.loadingTitle, { color: colors.text }]}>
           Preparing Interview Deck...
@@ -1398,33 +1420,33 @@ export function QuestionDeckScreen({
 
         {/* Active Full-Screen Interactive Card Layer */}
         <Animated.View style={[styles.flex, activeCardStyle]}>
-          {/* TOP HUD (Safe-Area Aware + Always-Swipeable) */}
-          <GestureDetector gesture={topHudPanGesture}>
-            <View
-              style={[
-                styles.topHud,
-                {
-                  paddingTop: Math.max(insets.top + 6, 18),
-                  borderBottomColor: colors.borderSubtle,
-                },
-              ]}
-            >
+          {/* TOP HUD (Safe-Area Aware, Pure Unobstructed Touch Controls) */}
+          <View
+            style={[
+              styles.topHud,
+              {
+                paddingTop: Math.max(insets.top + 6, 18),
+                borderBottomColor: colors.borderSubtle,
+              },
+            ]}
+          >
               {/* Row 1: Close + Domain/Level + Progress + Combo + TTS */}
               <View style={styles.hudRow1}>
                 <Pressable
                   onPress={handleExitSession}
-                  hitSlop={10}
+                  hitSlop={14}
                   accessibilityRole="button"
                   accessibilityLabel="Exit practice session"
-                  style={[
+                  style={({ pressed }) => [
                     styles.hudIconBtn,
                     {
                       backgroundColor: colors.surfaceElevated,
                       borderColor: colors.border,
                     },
+                    pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
                   ]}
                 >
-                  <X size={18} color={colors.textSecondary} />
+                  <X size={18} color={colors.text} strokeWidth={2.4} />
                 </Pressable>
 
                 <View style={styles.hudCenterChips}>
@@ -1566,7 +1588,6 @@ export function QuestionDeckScreen({
                 />
               </View>
             </View>
-          </GestureDetector>
 
           {/* CENTER STAGE: Scrollable Interactive Diagram + Prompt + Constraints + Hint */}
           {currentCard ? (
@@ -1988,6 +2009,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     borderBottomWidth: 1,
     gap: 9,
+    zIndex: 30,
   },
   hudRow1: {
     flexDirection: 'row',
@@ -1996,12 +2018,23 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   hudIconBtn: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: RADII.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  floatingCloseBtn: {
+    position: 'absolute',
+    left: SPACING.md,
+    width: 36,
+    height: 36,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 30,
   },
   hudCenterChips: {
     flex: 1,

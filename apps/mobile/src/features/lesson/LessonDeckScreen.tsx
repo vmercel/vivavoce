@@ -58,12 +58,12 @@ import type {
 } from '@vivavo/shared';
 import {
   apiClient,
+  closeToHome,
   FONTS,
   getDomainColor,
   haptics,
   LEVEL_COLORS,
   RADII,
-  safeCloseScreen,
   SPACING,
   speakText,
   stopSpeaking,
@@ -414,6 +414,9 @@ export function LessonDeckScreen({
   const handleClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    setTimeout(() => {
+      closingRef.current = false;
+    }, 450);
     const hadModalOpen = checkpointOpen || savedModalOpen;
     setCheckpointOpen(false);
     setSavedModalOpen(false);
@@ -422,11 +425,11 @@ export function LessonDeckScreen({
     haptics.buttonPress();
     if (hadModalOpen) {
       setTimeout(() => {
-        safeCloseScreen(router, '/(tabs)' as Href);
+        closeToHome(router);
       }, 120);
       return;
     }
-    safeCloseScreen(router, '/(tabs)' as Href);
+    closeToHome(router);
   }, [checkpointOpen, router, savedModalOpen]);
 
   const commitGoNextConcept = useCallback(() => {
@@ -638,6 +641,23 @@ export function LessonDeckScreen({
   if (isLoading) {
     return (
       <View style={[styles.centeredScreen, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+        <Pressable
+          onPress={handleClose}
+          hitSlop={14}
+          accessibilityRole="button"
+          accessibilityLabel="Close lesson"
+          style={({ pressed }) => [
+            styles.floatingCloseBtn,
+            {
+              top: Math.max(insets.top + 12, 20),
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+            },
+            pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
+          ]}
+        >
+          <X size={17} color={colors.text} strokeWidth={2.4} />
+        </Pressable>
         <ActivityIndicator size="large" color={domainToken.primary} />
         <Text style={[styles.stateTitle, { color: colors.text }]}>
           Loading {domainToken.label}...
@@ -865,12 +885,16 @@ export function LessonDeckScreen({
             <View style={styles.hudLeft}>
               <Pressable
                 onPress={handleClose}
-                hitSlop={8}
+                hitSlop={14}
                 accessibilityRole="button"
                 accessibilityLabel="Close lesson"
-                style={[styles.circleBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+                style={({ pressed }) => [
+                  styles.circleBtn,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
+                ]}
               >
-                <X size={16} color={colors.text} strokeWidth={2.4} />
+                <X size={17} color={colors.text} strokeWidth={2.4} />
               </Pressable>
 
               <DomainChip
@@ -1416,6 +1440,18 @@ const styles = StyleSheet.create({
   topHud: {
     paddingHorizontal: SPACING.md,
     gap: 8,
+    zIndex: 30,
+  },
+  floatingCloseBtn: {
+    position: 'absolute',
+    left: SPACING.md,
+    width: 36,
+    height: 36,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 30,
   },
   continuousTrack: {
     height: 3.5,
@@ -1443,8 +1479,8 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   circleBtn: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: RADII.pill,
     borderWidth: 1,
     alignItems: 'center',
