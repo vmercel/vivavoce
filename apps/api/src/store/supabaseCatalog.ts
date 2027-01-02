@@ -13,6 +13,7 @@ import type {
   LessonCheckpoint,
   LessonStorySlide,
   ModelAnswer,
+  MotionSceneSpec,
   QuestionRubric,
   ServerQuestion,
 } from '@vivavo/shared';
@@ -51,6 +52,7 @@ interface SupabaseLessonRow {
   production_trap: string;
   diagram_spec_json: DiagramSpec;
   story_slides_json?: LessonStorySlide[] | null;
+  motion_scene_json?: MotionSceneSpec | null;
   checkpoint_json?: LessonCheckpoint | null;
   read_time_sec: number;
 }
@@ -214,6 +216,9 @@ export class SupabaseContentCatalog {
           diagram: l.diagram_spec_json,
           ...(Array.isArray(l.story_slides_json) && l.story_slides_json.length >= 3
             ? { storySlides: l.story_slides_json }
+            : {}),
+          ...(l.motion_scene_json && Array.isArray(l.motion_scene_json.beats) && l.motion_scene_json.beats.length >= 3
+            ? { motionScene: l.motion_scene_json }
             : {}),
           ...(l.checkpoint_json ? { checkpoint: l.checkpoint_json } : {}),
           readTimeSec: l.read_time_sec || 25,

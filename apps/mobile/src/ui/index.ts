@@ -58,3 +58,13 @@ export {
   InteractiveDiagram,
   type InteractiveDiagramProps,
 } from './diagrams/InteractiveDiagram';
+
+// Curious-Stack-Style 60fps Motion Explainer Stage
+export {
+  MotionStage,
+  MotionReadoutBar,
+  KaraokeCaption,
+  MOTION_PALETTE,
+  getMotionColor,
+  type MotionStageProps,
+} from './motion';

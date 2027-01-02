@@ -512,6 +512,230 @@ export const LessonStorySlideSchema = z.object({
 });
 export type LessonStorySlide = z.infer<typeof LessonStorySlideSchema>;
 
+/* ============================================================================
+ * Curious-Stack-Style Interactive 60fps Animated Motion Explainer Schema
+ * ========================================================================== */
+
+export const MotionAccentSchema = z.enum([
+  'emerald',
+  'amber',
+  'cyan',
+  'rose',
+  'sky',
+  'violet',
+]);
+export type MotionAccent = z.infer<typeof MotionAccentSchema>;
+
+export const MotionNodeIconSchema = z.enum([
+  'globe',
+  'chat',
+  'mail',
+  'server',
+  'db',
+  'cache',
+  'shield',
+  'lock',
+  'brain',
+  'cpu',
+  'gpu',
+  'code',
+  'file',
+  'user',
+  'layers',
+  'bolt',
+  'filter',
+  'queue',
+  'branch',
+  'chart',
+  'terminal',
+  'spark',
+  'key',
+  'clock',
+]);
+export type MotionNodeIcon = z.infer<typeof MotionNodeIconSchema>;
+
+export const MotionArchetypeSchema = z.enum([
+  'flow-network',
+  'dual-compare',
+  'memory-pointers',
+  'signal-curve',
+  'pipeline-timeline',
+  'vector-stage',
+]);
+export type MotionArchetype = z.infer<typeof MotionArchetypeSchema>;
+
+export const MotionNodeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  sublabel: z.string().optional(),
+  icon: MotionNodeIconSchema.default('server'),
+  col: z.number().int().min(0).max(2),
+  row: z.number().int().min(0).max(2),
+  accent: MotionAccentSchema.optional(),
+});
+export type MotionNode = z.infer<typeof MotionNodeSchema>;
+
+export const MotionEdgeSchema = z.object({
+  id: z.string(),
+  from: z.string(),
+  to: z.string(),
+  label: z.string().optional(),
+});
+export type MotionEdge = z.infer<typeof MotionEdgeSchema>;
+
+export const MotionPanelSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  accent: MotionAccentSchema,
+  leftLabels: z.array(z.string()).min(1).max(3),
+  centerLabel: z.string(),
+  centerSublabel: z.string().optional(),
+  centerIcon: MotionNodeIconSchema.default('server'),
+  rightLabels: z.array(z.string()).min(1).max(3),
+  bottomNote: z.string(),
+  hasLock: z.boolean().optional(),
+  singleActivePath: z.boolean().optional(),
+});
+export type MotionPanel = z.infer<typeof MotionPanelSchema>;
+
+export const MotionMemorySlotSchema = z.object({
+  id: z.string(),
+  side: z.enum(['stack', 'heap']),
+  label: z.string(),
+  value: z.string(),
+  address: z.string().optional(),
+  accent: MotionAccentSchema.optional(),
+});
+export type MotionMemorySlot = z.infer<typeof MotionMemorySlotSchema>;
+
+export const MotionCurveSeriesSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  accent: MotionAccentSchema,
+  points: z.array(z.tuple([z.number().min(0).max(100), z.number().min(0).max(100)])).min(4),
+  dashed: z.boolean().optional(),
+  fillUnder: z.boolean().optional(),
+});
+export type MotionCurveSeries = z.infer<typeof MotionCurveSeriesSchema>;
+
+export const MotionTrackSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  segments: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        startPct: z.number().min(0).max(100),
+        endPct: z.number().min(0).max(100),
+        accent: MotionAccentSchema,
+        blocked: z.boolean().optional(),
+      })
+    )
+    .min(1),
+});
+export type MotionTrack = z.infer<typeof MotionTrackSchema>;
+
+export const MotionVectorDataSchema = z.object({
+  rawInput: z.string(),
+  tokens: z.array(z.object({ text: z.string(), id: z.string(), accent: MotionAccentSchema })).min(2).max(5),
+  vectors: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        accent: MotionAccentSchema,
+        dims: z.array(z.number().min(-1).max(1)).min(3).max(5),
+        x: z.number().min(10).max(95),
+        y: z.number().min(10).max(90),
+      })
+    )
+    .min(2)
+    .max(3),
+  similarityNote: z.string(),
+  equation: z.string().optional(),
+});
+export type MotionVectorData = z.infer<typeof MotionVectorDataSchema>;
+
+export const MotionOverlaySchema = z.object({
+  type: z.enum(['eye', 'lock', 'alert', 'check', 'eavesdropper', 'shield', 'bolt']),
+  targetId: z.string(),
+  label: z.string().optional(),
+  tone: MotionAccentSchema.optional(),
+});
+export type MotionOverlay = z.infer<typeof MotionOverlaySchema>;
+
+export const MotionReadoutSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+  badge: z.string().optional(),
+  badgeTone: MotionAccentSchema.optional(),
+  tone: MotionAccentSchema,
+  scramble: z.boolean().optional(),
+});
+export type MotionReadout = z.infer<typeof MotionReadoutSchema>;
+
+export const MotionBeatSchema = z.object({
+  beatNumber: z.number().int().min(1).max(8),
+  headlineWhite: z.string(),
+  headlineAccent: z.string(),
+  accent: MotionAccentSchema,
+  narration: z.string(),
+  durationMs: z.number().int().min(2200).max(9000).default(4200),
+  focusIds: z.array(z.string()).default([]),
+  dangerIds: z.array(z.string()).optional(),
+  successIds: z.array(z.string()).optional(),
+  activeEdges: z
+    .array(
+      z.object({
+        edgeId: z.string(),
+        packetLabel: z.string().optional(),
+        wireTag: z.string().optional(),
+        tone: MotionAccentSchema.optional(),
+        encrypted: z.boolean().optional(),
+      })
+    )
+    .optional(),
+  overlays: z.array(MotionOverlaySchema).optional(),
+  panelSubtitles: z.record(z.string(), z.string()).optional(),
+  curveMarkerX: z.number().min(0).max(100).optional(),
+  curveHighlightRange: z.tuple([z.number().min(0).max(100), z.number().min(0).max(100)]).optional(),
+  curveCallout: z.string().optional(),
+  timelinePlayheadPct: z.number().min(0).max(100).optional(),
+  memoryLinks: z
+    .array(
+      z.object({
+        from: z.string(),
+        to: z.string(),
+        tone: MotionAccentSchema.optional(),
+        label: z.string().optional(),
+      })
+    )
+    .optional(),
+  memoryValues: z.record(z.string(), z.string()).optional(),
+  vectorStageStep: z.number().int().min(0).max(3).optional(),
+  readout: MotionReadoutSchema.optional(),
+});
+export type MotionBeat = z.infer<typeof MotionBeatSchema>;
+
+export const MotionSceneSpecSchema = z.object({
+  archetype: MotionArchetypeSchema,
+  categoryBadge: z.string(),
+  groupLeftLabel: z.string().optional(),
+  groupRightLabel: z.string().optional(),
+  nodes: z.array(MotionNodeSchema).optional(),
+  edges: z.array(MotionEdgeSchema).optional(),
+  panels: z.array(MotionPanelSchema).min(2).max(2).optional(),
+  memorySlots: z.array(MotionMemorySlotSchema).optional(),
+  xAxisLabel: z.string().optional(),
+  yAxisLabel: z.string().optional(),
+  curves: z.array(MotionCurveSeriesSchema).optional(),
+  tracks: z.array(MotionTrackSchema).optional(),
+  vectorData: MotionVectorDataSchema.optional(),
+  beats: z.array(MotionBeatSchema).min(3).max(8),
+});
+export type MotionSceneSpec = z.infer<typeof MotionSceneSpecSchema>;
+
 export const LessonCardSchema = z.object({
   id: z.string(),
   domainSlug: DomainSlugSchema,
@@ -532,6 +756,8 @@ export const LessonCardSchema = z.object({
   diagram: DiagramSpecSchema,
   /** Progressive 3-to-5-slide horizontal visual story building the concept from first principles */
   storySlides: z.array(LessonStorySlideSchema).min(3).max(5).optional(),
+  /** Curious-Stack-style 60fps beat-by-beat animated motion explainer */
+  motionScene: MotionSceneSpecSchema.optional(),
   /** Optional 10-second active-recall checkpoint shown right after or every 3-4 slides */
   checkpoint: LessonCheckpointSchema.optional(),
   readTimeSec: z.number().int().min(10).max(90).default(25),

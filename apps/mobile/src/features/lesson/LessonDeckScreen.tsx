@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Modal,
   Pressable,
   ScrollView,
@@ -10,8 +9,6 @@ import {
   Text,
   View,
   useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,8 +19,9 @@ import {
   Bookmark,
   CheckCircle2,
   ChevronLeft,
-  ChevronRight,
   Mic,
+  Pause,
+  Play,
   RotateCcw,
   Share2,
   Sparkles,
@@ -32,15 +30,12 @@ import {
   VolumeX,
   X,
   XCircle,
-  Zap,
 } from 'lucide-react-native';
-import {
-  Gesture,
-  GestureDetector,
-} from 'react-native-gesture-handler';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   Extrapolation,
+  FadeInDown,
   interpolate,
   runOnJS,
   useAnimatedStyle,
@@ -54,7 +49,8 @@ import type {
   DifficultyLevel,
   DomainDefinition,
   LessonCard,
-  LessonStorySlide,
+  MotionBeat,
+  MotionSceneSpec,
 } from '@vivavo/shared';
 import {
   apiClient,
@@ -73,12 +69,16 @@ import {
 import {
   AnimatedButton,
   DomainChip,
+  getMotionColor,
   GlassCard,
-  InteractiveDiagram,
+  KaraokeCaption,
+  MotionReadoutBar,
+  MotionStage,
   RichText,
   stripMarkdown,
 } from '../../ui';
 import { buildSessionHref } from '../shared/catalog';
+import { buildFallbackMotionScene } from './fallbackMotionScene';
 
 export interface LessonDeckScreenProps {
   domainSlug: string;
@@ -104,100 +104,58 @@ function resolveLessonLevel(card: LessonCard): DifficultyLevel {
   return Math.min(5, Math.max(1, Math.ceil(card.order / 10))) as DifficultyLevel;
 }
 
-/**
- * Fallback progressive 3-slide visual story synthesizer when a lesson has not
- * yet been populated with custom 3-to-5-slide `storySlides` in Supabase.
- * Builds from plain-English foundations -> full concept visual -> real-world pitfall.
- */
-function buildFallbackStorySlides(card: LessonCard): LessonStorySlide[] {
-  const cleanTitle = stripMarkdown(card.title);
-  const takeaway1 = stripMarkdown(card.keyTakeaways[0] || card.howToRead || card.factSummary);
-  const takeaway2 = stripMarkdown(card.keyTakeaways[1] || card.actionStep || card.factSummary);
-  const mechanism = stripMarkdown(card.howToRead || card.factSummary);
-  const actionRule = stripMarkdown(card.actionStep || card.factSummary);
-  const trap = stripMarkdown(card.productionTrap);
-
-  return [
-    {
-      stepNumber: 1,
-      stageLabel: 'Step 1 · Core Idea',
-      headline: `Start Simple: ${cleanTitle}`,
-      diagram: {
-        kind: 'visual-scene',
-        layout: 'transform-flow',
-        title: `How ${cleanTitle} Works`,
-        kicker: 'STEP 1 · MENTAL MODEL FROM FIRST PRINCIPLES',
-        items: [
-          {
-            label: 'Input / Problem',
-            value: card.kicker.slice(0, 18),
-            sublabel: 'Raw starting state',
-            accent: 'sky',
-          },
-          {
-            label: 'Core Mechanism',
-            value: 'Transform / Rule',
-            sublabel: 'Key engineering step',
-            accent: 'cyan',
-          },
-          {
-            label: 'Reliable Result',
-            value: 'Predictable Output',
-            sublabel: 'Safe at scale',
-            accent: 'emerald',
-          },
-        ],
-        footerNote: takeaway1.slice(0, 62),
-      },
-      explanation: stripMarkdown(card.factSummary),
-    },
-    {
-      stepNumber: 2,
-      stageLabel: 'Step 2 · Visual Breakdown',
-      headline: 'See It in Action',
-      diagram: card.diagram,
-      explanation: mechanism,
-    },
-    {
-      stepNumber: 3,
-      stageLabel: 'Step 3 · Production Rule',
-      headline: 'Apply It Safely in Real Systems',
-      diagram: {
-        kind: 'visual-scene',
-        layout: 'split-compare',
-        title: 'Common Mistake vs Safe Pattern',
-        kicker: 'STEP 3 · WHAT BREAKS VS WHAT WORKS',
-        items: [
-          {
-            label: 'Naive Approach',
-            value: 'Hidden Failure',
-            sublabel: trap.slice(0, 26),
-            accent: 'rose',
-          },
-          {
-            label: 'Production Rule',
-            value: 'Safe Pattern',
-            sublabel: takeaway2.slice(0, 26),
-            accent: 'emerald',
-          },
-        ],
-        footerNote: 'Swipe up or tap Got It to move to the next concept.',
-      },
-      explanation: actionRule,
-      warning: trap,
-    },
-  ];
+function resolveMotionScene(card: LessonCard): MotionSceneSpec {
+  if (card.motionScene && Array.isArray(card.motionScene.beats) && card.motionScene.beats.length >= 3) {
+    return card.motionScene;
+  }
+  return buildFallbackMotionScene(card);
 }
 
-function resolveStorySlides(card: LessonCard): LessonStorySlide[] {
-  if (Array.isArray(card.storySlides) && card.storySlides.length >= 3) {
-    return [...card.storySlides].sort((a, b) => a.stepNumber - b.stepNumber);
-  }
-  return buildFallbackStorySlides(card);
+/**
+ * Animated fill bar for the currently active Reel beat in the top segmented bar.
+ */
+function ActiveBeatFill({
+  durationMs,
+  isPlaying,
+  color,
+  beatKey,
+}: {
+  durationMs: number;
+  isPlaying: boolean;
+  color: string;
+  beatKey: string;
+}) {
+  const widthPct = useSharedValue(0);
+
+  useEffect(() => {
+    widthPct.value = 0;
+    if (isPlaying) {
+      widthPct.value = withTiming(100, {
+        duration: durationMs,
+        easing: Easing.linear,
+      });
+    } else {
+      widthPct.value = 50;
+    }
+  }, [beatKey, durationMs, isPlaying, widthPct]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${widthPct.value}%`,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.beatSegmentFill,
+        { backgroundColor: color },
+        fillStyle,
+      ]}
+    />
+  );
 }
 
 /* ============================================================================
- * Horizontal Progressive Story-Carousel Lesson Screen
+ * Curious-Stack-Style Full-Bleed Narrated Motion-Explainer Lesson Screen
  * ========================================================================== */
 
 export function LessonDeckScreen({
@@ -208,31 +166,38 @@ export function LessonDeckScreen({
   initialStep,
   returnToQuestionId,
 }: LessonDeckScreenProps) {
+  const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const domainToken = getDomainColor(domainSlug);
-  const carouselRef = useRef<FlatList<LessonStorySlide>>(null);
-  const closingRef = useRef(false);
 
   const [domain, setDomain] = useState<DomainDefinition | null>(null);
   const [lessons, setLessons] = useState<LessonCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [stepIndex, setStepIndex] = useState(0);
+  const [beatIndex, setBeatIndex] = useState(
+    typeof initialStep === 'number' && Number.isFinite(initialStep) && initialStep > 0
+      ? Math.floor(initialStep)
+      : 0
+  );
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isReading, setIsReading] = useState(false);
   const [isLaunchingAssessment, setIsLaunchingAssessment] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+
   const [savedModalOpen, setSavedModalOpen] = useState(false);
   const [reviewFilterActive, setReviewFilterActive] = useState(false);
   const [checkpointOpen, setCheckpointOpen] = useState(false);
   const [checkpointSelectedIdx, setCheckpointSelectedIdx] = useState<number | null>(null);
   const [completedCheckpoints, setCompletedCheckpoints] = useState<Record<string, boolean>>({});
-  const [reloadTick, setReloadTick] = useState(0);
+
+  const closingRef = useRef(false);
+  const beatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hydrateStudy = useLessonStudyStore((s) => s.hydrate);
   const bookmarksMap = useLessonStudyStore((s) => s.bookmarksByDomain);
@@ -280,11 +245,11 @@ export function LessonDeckScreen({
         setDomain(res.domain);
         setLessons(ordered);
         setCurrentIndex(targetIndex);
-        const startStep =
+        const startBeat =
           typeof initialStep === 'number' && Number.isFinite(initialStep) && initialStep > 0
             ? Math.floor(initialStep)
             : 0;
-        setStepIndex(startStep);
+        setBeatIndex(startBeat);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -301,37 +266,23 @@ export function LessonDeckScreen({
     return () => {
       cancelled = true;
       stopSpeaking();
+      if (beatTimerRef.current) clearTimeout(beatTimerRef.current);
     };
-  }, [domainSlug, lessonId, level, reloadTick]);
+  }, [domainSlug, initialStep, lessonId, level, reloadTick]);
 
-  // Reset horizontal carousel whenever the concept changes (or jump to initialStep when requested)
+  // Reset beat index cleanly when switching concepts
   useEffect(() => {
     stopSpeaking();
-    setIsReading(false);
-    const targetStep =
+    const startBeat =
       typeof initialStep === 'number' && Number.isFinite(initialStep) && initialStep > 0
         ? Math.floor(initialStep)
         : 0;
-    setStepIndex(targetStep);
+    setBeatIndex(startBeat);
+    setIsPlaying(true);
     setCheckpointOpen(false);
     setCheckpointSelectedIdx(null);
     translateY.value = 0;
-    setTimeout(() => {
-      carouselRef.current?.scrollToOffset({
-        offset: targetStep * screenWidth,
-        animated: false,
-      });
-    }, 30);
-  }, [currentIndex, initialStep, screenWidth, translateY]);
-
-  // Stop audio when swiping between steps within a concept
-  useEffect(() => {
-    if (isReading) {
-      stopSpeaking();
-      setIsReading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepIndex]);
+  }, [currentIndex, initialStep, translateY]);
 
   const activeLessons = useMemo(() => {
     if (!reviewFilterActive) return lessons;
@@ -343,15 +294,16 @@ export function LessonDeckScreen({
   const safeIndex = Math.min(currentIndex, Math.max(0, activeLessons.length - 1));
   const currentCard: LessonCard | null = activeLessons[safeIndex] ?? null;
 
-  const storySlides = useMemo(
-    () => (currentCard ? resolveStorySlides(currentCard) : []),
+  const motionScene = useMemo(
+    () => (currentCard ? resolveMotionScene(currentCard) : null),
     [currentCard]
   );
-  const safeStepIndex = Math.min(stepIndex, Math.max(0, storySlides.length - 1));
-  const activeSlide: LessonStorySlide | null = storySlides[safeStepIndex] ?? null;
-  const isFirstStep = safeStepIndex === 0;
-  const isLastStep = storySlides.length > 0 && safeStepIndex >= storySlides.length - 1;
+  const beats = motionScene?.beats ?? [];
+  const safeBeatIndex = Math.min(beatIndex, Math.max(0, beats.length - 1));
+  const activeBeat: MotionBeat | null = beats[safeBeatIndex] ?? null;
 
+  const isFirstBeat = safeBeatIndex === 0;
+  const isLastBeat = beats.length > 0 && safeBeatIndex >= beats.length - 1;
   const isFirstCard = safeIndex === 0;
   const isLastCard = activeLessons.length > 0 && safeIndex >= activeLessons.length - 1;
 
@@ -375,13 +327,81 @@ export function LessonDeckScreen({
       ((lessonId && currentCard.id === lessonId) || (!lessonId && isReturningToQuestion))
   );
 
+  // Synced Beat Auto-Play + Spoken Narration Loop
+  useEffect(() => {
+    if (beatTimerRef.current) {
+      clearTimeout(beatTimerRef.current);
+      beatTimerRef.current = null;
+    }
+    stopSpeaking();
+
+    if (
+      !activeBeat ||
+      !isPlaying ||
+      isLoading ||
+      checkpointOpen ||
+      savedModalOpen ||
+      isLaunchingAssessment
+    ) {
+      return;
+    }
+
+    const durationMs = Math.max(2600, activeBeat.durationMs || 4200);
+    let advanced = false;
+
+    const advanceBeat = () => {
+      if (advanced) return;
+      advanced = true;
+      if (safeBeatIndex < beats.length - 1) {
+        setBeatIndex((prev) => Math.min(beats.length - 1, prev + 1));
+      } else {
+        setIsPlaying(false);
+      }
+    };
+
+    if (soundEnabled) {
+      speakText(stripMarkdown(activeBeat.narration), undefined, {
+        onDone: () => {
+          if (beatTimerRef.current) clearTimeout(beatTimerRef.current);
+          beatTimerRef.current = setTimeout(advanceBeat, 450);
+        },
+        onError: () => {
+          // Safety fallback timer below handles auto-advance cleanly
+        },
+      });
+    }
+
+    // Guaranteed progression timer (prevents stalls when muted or when simulator audio is detached)
+    const fallbackMs = soundEnabled ? durationMs + 1400 : durationMs;
+    beatTimerRef.current = setTimeout(advanceBeat, fallbackMs);
+
+    return () => {
+      if (beatTimerRef.current) {
+        clearTimeout(beatTimerRef.current);
+        beatTimerRef.current = null;
+      }
+      stopSpeaking();
+    };
+  }, [
+    activeBeat,
+    beats.length,
+    checkpointOpen,
+    currentCard?.id,
+    isLaunchingAssessment,
+    isLoading,
+    isPlaying,
+    safeBeatIndex,
+    savedModalOpen,
+    soundEnabled,
+  ]);
+
   const handleLaunchAssessment = useCallback(async () => {
     if (isLaunchingAssessment || closingRef.current) return;
     setIsLaunchingAssessment(true);
+    setIsPlaying(false);
     setCheckpointOpen(false);
     setSavedModalOpen(false);
     stopSpeaking();
-    setIsReading(false);
     haptics.swipeSnap();
 
     try {
@@ -418,10 +438,10 @@ export function LessonDeckScreen({
       closingRef.current = false;
     }, 450);
     const hadModalOpen = checkpointOpen || savedModalOpen;
+    setIsPlaying(false);
     setCheckpointOpen(false);
     setSavedModalOpen(false);
     stopSpeaking();
-    setIsReading(false);
     haptics.buttonPress();
     if (hadModalOpen) {
       setTimeout(() => {
@@ -453,69 +473,60 @@ export function LessonDeckScreen({
     setCurrentIndex((prev) => Math.max(0, prev - 1));
   }, [safeIndex]);
 
-  const jumpToStep = useCallback(
-    (targetStep: number) => {
-      const clamped = Math.max(0, Math.min(storySlides.length - 1, targetStep));
+  const jumpToBeat = useCallback(
+    (target: number) => {
+      const clamped = Math.max(0, Math.min(beats.length - 1, target));
       haptics.tick();
-      setStepIndex(clamped);
-      carouselRef.current?.scrollToIndex({
-        index: clamped,
-        animated: !reducedMotion,
-      });
+      setBeatIndex(clamped);
+      setIsPlaying(true);
     },
-    [reducedMotion, storySlides.length]
+    [beats.length]
   );
 
-  const handleCarouselMomentumEnd = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const offsetX = e.nativeEvent.contentOffset.x;
-      const nextIdx = Math.round(offsetX / Math.max(1, screenWidth));
-      const clamped = Math.max(0, Math.min(storySlides.length - 1, nextIdx));
-      if (clamped !== stepIndex) {
-        haptics.tick();
-        setStepIndex(clamped);
+  const handleStageTap = useCallback(
+    (locationX: number) => {
+      if (locationX < screenWidth * 0.3) {
+        if (!isFirstBeat) {
+          jumpToBeat(safeBeatIndex - 1);
+        } else if (!isFirstCard) {
+          commitGoPrevConcept();
+        }
+        return;
+      }
+      if (!isLastBeat) {
+        jumpToBeat(safeBeatIndex + 1);
+      } else {
+        setIsPlaying(false);
       }
     },
-    [screenWidth, stepIndex, storySlides.length]
+    [
+      commitGoPrevConcept,
+      isFirstBeat,
+      isFirstCard,
+      isLastBeat,
+      jumpToBeat,
+      safeBeatIndex,
+      screenWidth,
+    ]
   );
 
-  const handleReviewAgainAdvance = useCallback(() => {
-    if (!currentCard) return;
+  const handleTogglePlay = useCallback(() => {
     haptics.tick();
-    markReviewAgain(domainSlug, currentCard.id);
-    if (reducedMotion) {
-      commitGoNextConcept();
+    if (!isPlaying && isLastBeat) {
+      setBeatIndex(0);
+      setIsPlaying(true);
       return;
     }
-    translateY.value = withTiming(
-      -screenHeight * 0.65,
-      { duration: 185, easing: Easing.in(Easing.cubic) },
-      (finished) => {
-        if (finished) runOnJS(commitGoNextConcept)();
-      }
-    );
-  }, [commitGoNextConcept, currentCard, domainSlug, markReviewAgain, reducedMotion, screenHeight, translateY]);
+    setIsPlaying((prev) => !prev);
+  }, [isLastBeat, isPlaying]);
 
-  const handleShareSaved = useCallback(async () => {
-    if (bookmarkedLessons.length === 0) return;
-    haptics.buttonPress();
-    const lines = [
-      `VivaVoce Study Guide: ${domain?.name ?? domainToken.label}`,
-      '',
-      ...bookmarkedLessons.map((item, idx) => {
-        const slides = resolveStorySlides(item);
-        const summary = slides
-          .map((s) => `  ${s.stepNumber}. ${stripMarkdown(s.headline)}: ${stripMarkdown(s.explanation)}`)
-          .join('\n');
-        return `${idx + 1}. ${stripMarkdown(item.title)}\n${summary}`;
-      }),
-    ];
-    try {
-      await Share.share({ message: lines.join('\n\n') });
-    } catch {
-      // Ignore share cancellation
-    }
-  }, [bookmarkedLessons, domain?.name, domainToken.label]);
+  const handleToggleSound = useCallback(() => {
+    haptics.tick();
+    setSoundEnabled((prev) => {
+      if (prev) stopSpeaking();
+      return !prev;
+    });
+  }, []);
 
   const handleNextConceptAnimated = useCallback(() => {
     if (isLastCard) {
@@ -536,8 +547,8 @@ export function LessonDeckScreen({
   }, [commitGoNextConcept, handleLaunchAssessment, isLastCard, reducedMotion, screenHeight, translateY]);
 
   const handlePrevButton = useCallback(() => {
-    if (!isFirstStep) {
-      jumpToStep(safeStepIndex - 1);
+    if (!isFirstBeat) {
+      jumpToBeat(safeBeatIndex - 1);
       return;
     }
     if (isFirstCard) return;
@@ -552,48 +563,45 @@ export function LessonDeckScreen({
         if (finished) runOnJS(commitGoPrevConcept)();
       }
     );
-  }, [
-    commitGoPrevConcept,
-    isFirstCard,
-    isFirstStep,
-    jumpToStep,
-    reducedMotion,
-    safeStepIndex,
-    screenHeight,
-    translateY,
-  ]);
+  }, [commitGoPrevConcept, isFirstBeat, isFirstCard, jumpToBeat, reducedMotion, safeBeatIndex, screenHeight, translateY]);
 
-  const handleToggleTts = useCallback(() => {
-    if (!activeSlide || !currentCard) return;
+  const handleReviewAgainAdvance = useCallback(() => {
+    if (!currentCard) return;
     haptics.tick();
-    if (isReading) {
-      stopSpeaking();
-      setIsReading(false);
-      return;
+    markReviewAgain(domainSlug, currentCard.id);
+    handleNextConceptAnimated();
+  }, [currentCard, domainSlug, handleNextConceptAnimated, markReviewAgain]);
+
+  const handleShareSaved = useCallback(async () => {
+    if (bookmarkedLessons.length === 0) return;
+    haptics.buttonPress();
+    const lines = [
+      `VivaVoce Study Guide: ${domain?.name ?? domainToken.label}`,
+      '',
+      ...bookmarkedLessons.map((item, idx) => {
+        const scene = resolveMotionScene(item);
+        const summary = scene.beats
+          .map((b) => `  ${b.beatNumber}. ${b.headlineWhite} ${b.headlineAccent}: ${b.narration}`)
+          .join('\n');
+        return `${idx + 1}. ${stripMarkdown(item.title)}\n${summary}`;
+      }),
+    ];
+    try {
+      await Share.share({ message: lines.join('\n\n') });
+    } catch {
+      // Ignore share cancellation
     }
-    const warningPart = activeSlide.warning ? ` Watch out: ${stripMarkdown(activeSlide.warning)}` : '';
-    const script = `${stripMarkdown(activeSlide.headline)}. ${stripMarkdown(activeSlide.explanation)}${warningPart}`;
-    setIsReading(true);
-    speakText(script, undefined, {
-      onDone: () => setIsReading(false),
-      onStopped: () => setIsReading(false),
-      onError: () => setIsReading(false),
-    });
-  }, [activeSlide, currentCard, isReading]);
+  }, [bookmarkedLessons, domain?.name, domainToken.label]);
 
-  /* ========================================================================
-   * Vertical-Only Gesture for Concept-to-Concept Navigation
-   * (Horizontal swipes belong exclusively to the Story Carousel FlatList!)
-   * ====================================================================== */
-
+  // Vertical Swipe Gesture for Concept-to-Concept Navigation (TikTok / Reels style)
   const gesturesEnabled = !isLoading && !error && Boolean(currentCard) && !isLaunchingAssessment;
 
   const verticalConceptGesture = useMemo(
     () =>
       Gesture.Pan()
         .enabled(gesturesEnabled)
-        .activeOffsetY([-22, 22])
-        .failOffsetX([-18, 18])
+        .activeOffsetY([-24, 24])
+        .failOffsetX([-20, 20])
         .onUpdate((e) => {
           translateY.value =
             e.translationY > 0 && isFirstCard ? e.translationY * 0.2 : e.translationY;
@@ -635,12 +643,12 @@ export function LessonDeckScreen({
   });
 
   /* ========================================================================
-   * Loading / Error States
+   * Loading / Error States (with guaranteed top-left Close X)
    * ====================================================================== */
 
   if (isLoading) {
     return (
-      <View style={[styles.centeredScreen, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+      <View style={[styles.centeredScreen, { paddingTop: insets.top }]}>
         <Pressable
           onPress={handleClose}
           hitSlop={14}
@@ -648,46 +656,33 @@ export function LessonDeckScreen({
           accessibilityLabel="Close lesson"
           style={({ pressed }) => [
             styles.floatingCloseBtn,
-            {
-              top: Math.max(insets.top + 12, 20),
-              backgroundColor: colors.surfaceElevated,
-              borderColor: colors.border,
-            },
+            { top: Math.max(insets.top + 12, 20) },
             pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
           ]}
         >
-          <X size={17} color={colors.text} strokeWidth={2.4} />
+          <X size={18} color="#F8FAFC" strokeWidth={2.4} />
         </Pressable>
         <ActivityIndicator size="large" color={domainToken.primary} />
-        <Text style={[styles.stateTitle, { color: colors.text }]}>
-          Loading {domainToken.label}...
-        </Text>
+        <Text style={styles.stateTitle}>Loading {domainToken.label}...</Text>
       </View>
     );
   }
 
-  if (error || !currentCard || !activeSlide) {
+  if (error || !currentCard || !motionScene || !activeBeat) {
     return (
-      <View
-        style={[
-          styles.centeredScreen,
-          { backgroundColor: colors.bg, paddingTop: insets.top, paddingHorizontal: 24 },
-        ]}
-      >
+      <View style={[styles.centeredScreen, { paddingTop: insets.top, paddingHorizontal: 24 }]}>
         <GlassCard elevated padding={22} style={styles.stateCard}>
           <AlertTriangle size={28} color={colors.warning} />
-          <Text style={[styles.stateTitle, { color: colors.text, textAlign: 'center' }]}>
+          <Text style={[styles.stateTitle, { textAlign: 'center' }]}>
             {error ? 'Could not load lesson' : 'Ready for Assessment'}
           </Text>
           {error ? (
-            <Text style={[styles.stateSub, { color: colors.textSecondary, textAlign: 'center' }]}>
-              {error}
-            </Text>
+            <Text style={[styles.stateSub, { textAlign: 'center' }]}>{error}</Text>
           ) : null}
           <View style={styles.stateActionsRow}>
             <AnimatedButton label="Back" variant="secondary" size="md" onPress={handleClose} style={styles.flex} />
             <AnimatedButton
-              label={error ? 'Retry' : 'Start Assessment'}
+              label={error ? 'Retry' : 'Start Quiz'}
               variant="primary"
               size="md"
               onPress={() => (error ? setReloadTick((n) => n + 1) : void handleLaunchAssessment())}
@@ -700,22 +695,15 @@ export function LessonDeckScreen({
   }
 
   const currentLevel: DifficultyLevel = resolveLessonLevel(currentCard);
-  const currentLevelToken = LEVEL_COLORS[currentLevel];
-  const eyebrowText = (currentCard.moduleName ?? LESSON_TIER_LABELS[currentLevel]).trim();
+  const beatTone = getMotionColor(activeBeat.accent);
   const isBookmarked = bookmarkedIds.includes(currentCard.id);
   const isInReviewQueue = reviewQueueIds.includes(currentCard.id);
   const hasPendingCheckpoint = Boolean(
     currentCard.checkpoint && !completedCheckpoints[currentCard.id] && !isReturningToQuestion
   );
-  const progressPct =
-    activeLessons.length > 0
-      ? Math.min(100, Math.max(2, ((safeIndex + 1) / activeLessons.length) * 100))
-      : 0;
 
-  const diagramMaxH = Math.max(255, Math.min(410, Math.round(screenHeight * 0.48)));
-
-  const primaryCtaLabel = !isLastStep
-    ? `Next Step (${safeStepIndex + 2}/${storySlides.length})`
+  const primaryCtaLabel = !isLastBeat
+    ? `Next (${safeBeatIndex + 2}/${beats.length})`
     : isReturningToQuestion
       ? isTargetedCard || isLastCard
         ? 'Re-Answer'
@@ -726,11 +714,11 @@ export function LessonDeckScreen({
           ? reviewFilterActive
             ? 'Done'
             : 'Start Quiz'
-          : 'Got It';
+          : 'Next Concept';
 
   const handlePrimaryCta = () => {
-    if (!isLastStep) {
-      jumpToStep(safeStepIndex + 1);
+    if (!isLastBeat) {
+      jumpToBeat(safeBeatIndex + 1);
       return;
     }
     if (isReturningToQuestion && isTargetedCard) {
@@ -739,6 +727,7 @@ export function LessonDeckScreen({
     }
     if (hasPendingCheckpoint) {
       haptics.buttonPress();
+      setIsPlaying(false);
       setCheckpointSelectedIdx(null);
       setCheckpointOpen(true);
       return;
@@ -764,465 +753,362 @@ export function LessonDeckScreen({
     handleNextConceptAnimated();
   };
 
-  const renderStorySlide = ({ item, index }: { item: LessonStorySlide; index: number }) => {
-    const isFinalSlide = index === storySlides.length - 1;
-    return (
-      <View style={[styles.storyPageWrap, { width: screenWidth }]}>
-        <View
-          style={[
-            styles.storySlideCard,
-            {
-              backgroundColor: isDark ? '#0B1221' : colors.surface,
-              borderColor: isDark ? 'rgba(148, 163, 184, 0.18)' : colors.border,
-            },
-          ]}
-        >
-          <ScrollView
-            nestedScrollEnabled
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.storySlideScrollInner}
-          >
-            {/* Spacious Hero Illustration for THIS exact step */}
-            <View style={styles.slideDiagramBox}>
-              <InteractiveDiagram spec={item.diagram} hideCaption />
-            </View>
-
-            {/* Direct Plain-English Teaching Copy Below the Illustration */}
-            <View style={styles.slideCopySection}>
-              <View style={styles.slideStepTitleRow}>
-                <View
-                  style={[
-                    styles.stepNumBadge,
-                    {
-                      backgroundColor: `${domainToken.primary}1E`,
-                      borderColor: `${domainToken.primary}55`,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.stepNumText, { color: domainToken.primary }]}>
-                    {`${index + 1}/${storySlides.length}`}
-                  </Text>
-                </View>
-                <RichText style={[styles.slideHeadline, { color: colors.text }]} numberOfLines={2}>
-                  {item.headline}
-                </RichText>
-              </View>
-
-              <RichText style={[styles.slideExplanation, { color: isDark ? '#E2E8F0' : colors.textSecondary }]}>
-                {item.explanation}
-              </RichText>
-
-              {item.warning ? (
-                <View
-                  style={[
-                    styles.inlineWarningPill,
-                    {
-                      backgroundColor: isDark ? '#1B1308' : '#FFFBEB',
-                      borderColor: isDark ? 'rgba(245, 158, 11, 0.4)' : 'rgba(217, 119, 6, 0.35)',
-                    },
-                  ]}
-                >
-                  <Zap size={13} color="#FBBF24" strokeWidth={2.4} />
-                  <RichText
-                    style={[styles.inlineWarningText, { color: isDark ? '#FDE68A' : '#78350F' }]}
-                    boldColor={isDark ? '#FEF3C7' : '#451A03'}
-                  >
-                    {item.warning}
-                  </RichText>
-                </View>
-              ) : !isFinalSlide ? (
-                <Pressable
-                  onPress={() => jumpToStep(index + 1)}
-                  style={styles.swipePromptRow}
-                  accessibilityRole="button"
-                  accessibilityLabel="Swipe or tap for next illustrated step"
-                >
-                  <Text style={[styles.swipePromptText, { color: colors.textMuted }]}>
-                    Swipe left for Step {index + 2}
-                  </Text>
-                  <ChevronRight size={13} color={domainToken.primary} />
-                </Pressable>
-              ) : null}
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    );
-  };
+  const beatKey = `${currentCard.id}_b${safeBeatIndex}`;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
-        {/* Subtle Midnight Aurora Top Wash */}
-        <LinearGradient
-          pointerEvents="none"
-          colors={[
-            isDark ? `${domainToken.primary}1D` : `${domainToken.primary}12`,
-            'transparent',
-          ]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.ambientGlow}
-        />
+    <View style={styles.root}>
+      {/* Subtle Ambient Glow Matching Active Beat Color */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[`${beatTone.stroke}1C`, 'rgba(6, 9, 15, 0)']}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.ambientGlow}
+      />
 
-        {/* 1. COMPACT TOP HUD */}
-        <View style={[styles.topHud, { paddingTop: Math.max(insets.top + 6, 14) }]}>
-          <View
-            style={[
-              styles.continuousTrack,
-              { backgroundColor: isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.12)' },
-            ]}
-          >
-            <View
-              style={[
-                styles.continuousFill,
-                { backgroundColor: domainToken.primary, width: `${progressPct}%` },
-              ]}
-            />
-          </View>
-
-          <View style={styles.hudRow}>
-            <View style={styles.hudLeft}>
+      {/* 1. STORIES-STYLE SEGMENTED BEAT BAR + MINIMAL UNOBSTRUCTED HUD */}
+      <View style={[styles.topHud, { paddingTop: Math.max(insets.top + 6, 14) }]}>
+        <View style={styles.beatSegmentsRow}>
+          {beats.map((b, idx) => {
+            const isPast = idx < safeBeatIndex;
+            const isCurrent = idx === safeBeatIndex;
+            return (
               <Pressable
-                onPress={handleClose}
-                hitSlop={14}
-                accessibilityRole="button"
-                accessibilityLabel="Close lesson"
-                style={({ pressed }) => [
-                  styles.circleBtn,
-                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                  pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
-                ]}
+                key={`${currentCard.id}_seg_${idx}`}
+                onPress={() => jumpToBeat(idx)}
+                hitSlop={8}
+                style={styles.beatSegmentTrack}
               >
-                <X size={17} color={colors.text} strokeWidth={2.4} />
+                {isPast ? (
+                  <View style={[styles.beatSegmentFill, { width: '100%', backgroundColor: beatTone.stroke }]} />
+                ) : isCurrent ? (
+                  <ActiveBeatFill
+                    durationMs={Math.max(2600, b.durationMs || 4200)}
+                    isPlaying={isPlaying}
+                    color={beatTone.stroke}
+                    beatKey={beatKey}
+                  />
+                ) : null}
               </Pressable>
-
-              <DomainChip
-                domainSlug={domain?.slug ?? domainSlug}
-                label={domain?.shortName ?? domainToken.shortLabel}
-                size="sm"
-              />
-
-              <Text style={[styles.slideCounter, { color: colors.textMuted }]}>
-                {safeIndex + 1}/{activeLessons.length}
-              </Text>
-            </View>
-
-            <View style={styles.hudRight}>
-              {bookmarkedLessons.length > 0 ? (
-                <Pressable
-                  onPress={() => {
-                    haptics.tick();
-                    setSavedModalOpen(true);
-                  }}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel="View saved lessons"
-                  style={[
-                    styles.savedBadgeBtn,
-                    { backgroundColor: `${colors.primary}18`, borderColor: `${colors.primary}50` },
-                  ]}
-                >
-                  <Bookmark size={12} color={colors.primary} fill={colors.primary} />
-                  <Text style={[styles.savedBadgeText, { color: colors.primary }]}>
-                    {bookmarkedLessons.length}
-                  </Text>
-                </Pressable>
-              ) : null}
-
-              <Pressable
-                onPress={handleToggleTts}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={isReading ? 'Stop audio' : 'Read current slide aloud'}
-                style={[
-                  styles.circleBtn,
-                  {
-                    backgroundColor: isReading ? domainToken.bg : colors.surfaceElevated,
-                    borderColor: isReading ? domainToken.primary : colors.border,
-                  },
-                ]}
-              >
-                {isReading ? (
-                  <VolumeX size={15} color={domainToken.primary} />
-                ) : (
-                  <Volume2 size={15} color={colors.textSecondary} />
-                )}
-              </Pressable>
-
-              <Pressable
-                onPress={() => void handleLaunchAssessment()}
-                disabled={isLaunchingAssessment}
-                style={({ pressed }) => [
-                  styles.skipBtn,
-                  { backgroundColor: colors.surfaceElevated, borderColor: `${colors.primary}55` },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <Text style={[styles.skipText, { color: colors.primary }]}>
-                  {isReturningToQuestion ? 'Back to Q →' : 'Skip →'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Progressive Tier Strip: Basic (L1) -> Principal (L5) */}
-          {levelStartIndices.size > 1 || reviewQueueIds.length > 0 ? (
-            <View style={styles.tierStripRow}>
-              {([1, 2, 3, 4, 5] as DifficultyLevel[]).map((tier) => {
-                const startIdx = levelStartIndices.get(tier);
-                if (startIdx === undefined || reviewFilterActive) return null;
-                const isActive = tier === currentLevel;
-                const tierColor = LEVEL_COLORS[tier];
-                return (
-                  <Pressable
-                    key={tier}
-                    onPress={() => {
-                      haptics.tick();
-                      setCurrentIndex(startIdx);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Jump to Level ${tier} ${LESSON_TIER_LABELS[tier]} lessons`}
-                    style={[
-                      styles.tierPill,
-                      {
-                        backgroundColor: isActive ? tierColor.bg : colors.surface,
-                        borderColor: isActive ? tierColor.border : colors.borderSubtle,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.tierPillText,
-                        { color: isActive ? tierColor.text : colors.textMuted },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {isActive ? `L${tier} · ${LESSON_TIER_LABELS[tier]}` : `L${tier}`}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-
-              {reviewQueueIds.length > 0 ? (
-                <Pressable
-                  onPress={() => {
-                    haptics.tick();
-                    setReviewFilterActive((prev) => !prev);
-                    setCurrentIndex(0);
-                  }}
-                  style={[
-                    styles.tierPill,
-                    {
-                      backgroundColor: reviewFilterActive
-                        ? 'rgba(245, 158, 11, 0.22)'
-                        : colors.surface,
-                      borderColor: reviewFilterActive
-                        ? '#F59E0B'
-                        : 'rgba(245, 158, 11, 0.45)',
-                    },
-                  ]}
-                >
-                  <Text style={[styles.tierPillText, { color: '#FBBF24' }]}>
-                    {reviewFilterActive ? 'All' : `Review (${reviewQueueIds.length})`}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+            );
+          })}
         </View>
 
-        {/* 2. CONCEPT HEADER + HORIZONTAL STORY CAROUSEL STAGE */}
-        <GestureDetector gesture={verticalConceptGesture}>
-          <Animated.View style={[styles.conceptStage, stageAnimatedStyle]}>
-            {/* Focused Concept Headline + Step Progress Segments */}
-            <View style={styles.headlineBlock}>
-              <View style={styles.kickerRow}>
-                {isTargetedCard ? (
-                  <View
-                    style={[
-                      styles.targetedTag,
-                      { backgroundColor: `${colors.primary}20`, borderColor: `${colors.primary}55` },
-                    ]}
-                  >
-                    <Target size={11} color={colors.primary} strokeWidth={2.4} />
-                    <Text style={[styles.targetedTagText, { color: colors.primary }]}>
-                      RECOMMENDED REVIEW
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.kickerText, { color: currentLevelToken.text }]} numberOfLines={1}>
-                    {eyebrowText}
-                  </Text>
-                )}
-
-                <Text style={[styles.stageLabelText, { color: domainToken.primary }]} numberOfLines={1}>
-                  {activeSlide.stageLabel}
-                </Text>
-              </View>
-
-              <RichText style={[styles.slideTitle, { color: colors.text }]} numberOfLines={2}>
-                {currentCard.title}
-              </RichText>
-
-              {/* Glowing Horizontal Step Segments (Tap or Swipe Left/Right) */}
-              <View style={styles.stepSegmentsRow}>
-                {storySlides.map((s, idx) => {
-                  const isCurrent = idx === safeStepIndex;
-                  const isDone = idx < safeStepIndex;
-                  return (
-                    <Pressable
-                      key={`seg_${s.stepNumber}_${idx}`}
-                      onPress={() => jumpToStep(idx)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Jump to ${s.stageLabel}`}
-                      style={[
-                        styles.stepSegmentBar,
-                        {
-                          backgroundColor: isCurrent
-                            ? domainToken.primary
-                            : isDone
-                              ? `${domainToken.primary}75`
-                              : isDark
-                                ? 'rgba(148, 163, 184, 0.22)'
-                                : 'rgba(15, 23, 42, 0.14)',
-                        },
-                      ]}
-                    />
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Full-Viewport Horizontally Swipeable Illustrated Story Carousel */}
-            <FlatList
-              ref={carouselRef}
-              key={currentCard.id}
-              data={storySlides}
-              keyExtractor={(item, idx) => `${currentCard.id}_step_${item.stepNumber}_${idx}`}
-              renderItem={renderStorySlide}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              decelerationRate="fast"
-              bounces={false}
-              onMomentumScrollEnd={handleCarouselMomentumEnd}
-              getItemLayout={(_, idx) => ({
-                length: screenWidth,
-                offset: screenWidth * idx,
-                index: idx,
-              })}
-              style={styles.carouselList}
-              contentContainerStyle={styles.carouselContent}
-            />
-          </Animated.View>
-        </GestureDetector>
-
-        {/* 3. ULTRA-CLEAN COMPACT THUMB-ZONE FOOTER */}
-        <View
-          style={[
-            styles.bottomDock,
-            {
-              borderTopColor: colors.borderSubtle,
-              paddingBottom: Math.max(insets.bottom + 4, 10),
-            },
-          ]}
-        >
-          <Pressable
-            onPress={handlePrevButton}
-            disabled={isFirstStep && isFirstCard}
-            accessibilityRole="button"
-            accessibilityLabel={isFirstStep ? 'Previous concept' : 'Previous step'}
-            style={[
-              styles.iconDockBtn,
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.border,
-                opacity: isFirstStep && isFirstCard ? 0.35 : 1,
-              },
-            ]}
-          >
-            <ChevronLeft size={17} color={colors.text} strokeWidth={2.4} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              haptics.tick();
-              toggleBookmark(domainSlug, currentCard.id);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save concept'}
-            style={[
-              styles.iconDockBtn,
-              {
-                backgroundColor: isBookmarked ? `${colors.primary}20` : colors.surfaceElevated,
-                borderColor: isBookmarked ? colors.primary : colors.border,
-              },
-            ]}
-          >
-            <Bookmark
-              size={15}
-              color={isBookmarked ? colors.primary : colors.textSecondary}
-              fill={isBookmarked ? colors.primary : 'none'}
-            />
-          </Pressable>
-
-          {!isReturningToQuestion ? (
+        <View style={styles.hudRow}>
+          <View style={styles.hudLeft}>
             <Pressable
-              onPress={handleReviewAgainAdvance}
+              onPress={handleClose}
+              hitSlop={14}
               accessibilityRole="button"
-              accessibilityLabel="Queue for review again"
+              accessibilityLabel="Close lesson"
+              style={({ pressed }) => [
+                styles.circleBtn,
+                pressed && { opacity: 0.65, transform: [{ scale: 0.92 }] },
+              ]}
+            >
+              <X size={18} color="#F8FAFC" strokeWidth={2.4} />
+            </Pressable>
+
+            <DomainChip
+              domainSlug={domain?.slug ?? domainSlug}
+              label={domain?.shortName ?? domainToken.shortLabel}
+              size="sm"
+            />
+
+            <Text style={styles.slideCounter}>
+              {safeIndex + 1}/{activeLessons.length}
+            </Text>
+          </View>
+
+          <View style={styles.hudRight}>
+            {bookmarkedLessons.length > 0 ? (
+              <Pressable
+                onPress={() => {
+                  haptics.tick();
+                  setIsPlaying(false);
+                  setSavedModalOpen(true);
+                }}
+                hitSlop={6}
+                style={styles.savedBadgeBtn}
+              >
+                <Bookmark size={12} color="#06E5C3" fill="#06E5C3" />
+                <Text style={styles.savedBadgeText}>{bookmarkedLessons.length}</Text>
+              </Pressable>
+            ) : null}
+
+            <Pressable
+              onPress={handleToggleSound}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={soundEnabled ? 'Mute narration' : 'Unmute narration'}
               style={[
-                styles.reviewBtn,
-                {
-                  backgroundColor: isInReviewQueue
-                    ? 'rgba(245, 158, 11, 0.22)'
-                    : colors.surfaceElevated,
-                  borderColor: isInReviewQueue ? '#F59E0B' : 'rgba(245, 158, 11, 0.42)',
+                styles.circleBtn,
+                soundEnabled && {
+                  borderColor: `${beatTone.stroke}77`,
+                  backgroundColor: `${beatTone.stroke}1A`,
                 },
               ]}
             >
-              <RotateCcw size={13} color="#FBBF24" strokeWidth={2.4} />
-              <Text style={styles.reviewBtnText}>Review</Text>
+              {soundEnabled ? (
+                <Volume2 size={16} color={beatTone.text} />
+              ) : (
+                <VolumeX size={16} color="#94A3B8" />
+              )}
             </Pressable>
-          ) : null}
 
-          <AnimatedButton
-            label={primaryCtaLabel}
-            variant="primary"
-            size="sm"
-            loading={isLaunchingAssessment}
-            icon={
-              isLastStep && isReturningToQuestion && isTargetedCard ? (
-                <RotateCcw size={14} color={colors.onPrimary} strokeWidth={2.5} />
-              ) : isLastStep && hasPendingCheckpoint ? (
-                <Sparkles size={14} color={colors.onPrimary} strokeWidth={2.5} />
-              ) : isLastStep && isLastCard && !reviewFilterActive ? (
-                <Mic size={14} color={colors.onPrimary} strokeWidth={2.5} />
-              ) : undefined
-            }
-            rightIcon={<ArrowRight size={14} color={colors.onPrimary} strokeWidth={2.5} />}
-            onPress={handlePrimaryCta}
-            style={styles.flex}
-          />
-        </View>
-
-        {/* Active Recall 10-Second Micro-Checkpoint Modal */}
-        {checkpointOpen && Boolean(currentCard.checkpoint) ? (
-          <Modal
-            visible
-            transparent
-            animationType="fade"
-            onRequestClose={() => setCheckpointOpen(false)}
-          >
-          <View style={styles.checkpointOverlay}>
-            <View
-              style={[
-                styles.checkpointCard,
-                { backgroundColor: colors.surface, borderColor: colors.primary },
+            <Pressable
+              onPress={() => void handleLaunchAssessment()}
+              disabled={isLaunchingAssessment}
+              style={({ pressed }) => [
+                styles.skipBtn,
+                pressed && { opacity: 0.78 },
               ]}
             >
+              <Text style={styles.skipText}>
+                {isReturningToQuestion ? 'Back to Q →' : 'Quiz →'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Compact Progressive Level Jump Strip (L1 Basic -> L5 Principal) */}
+        {levelStartIndices.size > 1 || reviewQueueIds.length > 0 ? (
+          <View style={styles.tierStripRow}>
+            {([1, 2, 3, 4, 5] as DifficultyLevel[]).map((tier) => {
+              const startIdx = levelStartIndices.get(tier);
+              if (startIdx === undefined || reviewFilterActive) return null;
+              const isActive = tier === currentLevel;
+              const tierColor = LEVEL_COLORS[tier];
+              return (
+                <Pressable
+                  key={tier}
+                  onPress={() => {
+                    haptics.tick();
+                    setCurrentIndex(startIdx);
+                  }}
+                  style={[
+                    styles.tierPill,
+                    isActive && {
+                      backgroundColor: tierColor.bg,
+                      borderColor: tierColor.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.tierPillText,
+                      { color: isActive ? tierColor.text : '#64748B' },
+                    ]}
+                  >
+                    {isActive ? `L${tier} · ${LESSON_TIER_LABELS[tier]}` : `L${tier}`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {reviewQueueIds.length > 0 ? (
+              <Pressable
+                onPress={() => {
+                  haptics.tick();
+                  setReviewFilterActive((prev) => !prev);
+                  setCurrentIndex(0);
+                }}
+                style={[
+                  styles.tierPill,
+                  {
+                    borderColor: reviewFilterActive ? '#F59E0B' : 'rgba(245, 158, 11, 0.4)',
+                    backgroundColor: reviewFilterActive ? 'rgba(245, 158, 11, 0.22)' : 'transparent',
+                  },
+                ]}
+              >
+                <Text style={[styles.tierPillText, { color: '#FBBF24' }]}>
+                  {reviewFilterActive ? 'All' : `Review (${reviewQueueIds.length})`}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+
+      {/* 2. FULL-BLEED CURIOUS-STACK MOTION STAGE (Swipe Up/Down = Concept, Tap Left/Right = Beat) */}
+      <GestureDetector gesture={verticalConceptGesture}>
+        <Animated.View style={[styles.reelCanvas, stageAnimatedStyle]}>
+          <Pressable
+            style={styles.reelTapSurface}
+            onPress={(e) => handleStageTap(e.nativeEvent.locationX)}
+          >
+            {/* Yellow/Neon Category Pill + Massive Two-Tone Headline */}
+            <View style={styles.headlineSection}>
+              <View style={styles.badgeRow}>
+                {isTargetedCard ? (
+                  <View style={[styles.catBadge, { backgroundColor: '#06E5C3' }]}>
+                    <Target size={10} color="#050810" strokeWidth={2.6} />
+                    <Text style={styles.catBadgeText}>RECOMMENDED REVIEW</Text>
+                  </View>
+                ) : (
+                  <View style={styles.catBadge}>
+                    <Text style={styles.catBadgeText}>
+                      {motionScene.categoryBadge.toUpperCase().slice(0, 24)}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.conceptSubTitle} numberOfLines={1}>
+                  {stripMarkdown(currentCard.title)}
+                </Text>
+              </View>
+
+              <Animated.View
+                key={`hl_${beatKey}`}
+                entering={FadeInDown.duration(220)}
+              >
+                <Text style={styles.heroHeadline} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.82}>
+                  <Text style={styles.heroHeadlineWhite}>
+                    {activeBeat.headlineWhite}
+                    {activeBeat.headlineAccent ? ' ' : ''}
+                  </Text>
+                  {activeBeat.headlineAccent ? (
+                    <Text style={[styles.heroHeadlineAccent, { color: beatTone.text }]}>
+                      {activeBeat.headlineAccent}
+                    </Text>
+                  ) : null}
+                </Text>
+              </Animated.View>
+            </View>
+
+            {/* Center 60fps Animated SVG Schematic Stage */}
+            <View style={styles.stageCenter}>
+              <MotionStage
+                scene={motionScene}
+                beat={activeBeat}
+                isPlaying={isPlaying}
+              />
+            </View>
+
+            {/* Live State Readout Bar */}
+            <MotionReadoutBar readout={activeBeat.readout} beatKey={beatKey} />
+
+            {/* Live Word-by-Word Karaoke Captions */}
+            <View style={styles.captionWrap}>
+              <KaraokeCaption
+                text={activeBeat.narration}
+                accent={activeBeat.accent}
+                isPlaying={isPlaying}
+                durationMs={Math.max(2600, activeBeat.durationMs || 4200)}
+                beatKey={beatKey}
+              />
+            </View>
+          </Pressable>
+        </Animated.View>
+      </GestureDetector>
+
+      {/* 3. SLEEK MINIMAL BOTTOM CONTROL BAR */}
+      <View
+        style={[
+          styles.bottomDock,
+          { paddingBottom: Math.max(insets.bottom + 6, 12) },
+        ]}
+      >
+        <Pressable
+          onPress={handlePrevButton}
+          disabled={isFirstBeat && isFirstCard}
+          accessibilityRole="button"
+          accessibilityLabel="Previous beat or concept"
+          style={[
+            styles.iconDockBtn,
+            { opacity: isFirstBeat && isFirstCard ? 0.32 : 1 },
+          ]}
+        >
+          <ChevronLeft size={18} color="#F8FAFC" strokeWidth={2.4} />
+        </Pressable>
+
+        <Pressable
+          onPress={handleTogglePlay}
+          accessibilityRole="button"
+          accessibilityLabel={isPlaying ? 'Pause animation' : 'Play animation'}
+          style={[
+            styles.iconDockBtn,
+            {
+              borderColor: isPlaying ? `${beatTone.stroke}77` : 'rgba(148,163,184,0.28)',
+              backgroundColor: isPlaying ? `${beatTone.stroke}1A` : '#0F172A',
+            },
+          ]}
+        >
+          {isPlaying ? (
+            <Pause size={15} color={beatTone.text} fill={beatTone.text} />
+          ) : (
+            <Play size={15} color="#F8FAFC" fill="#F8FAFC" />
+          )}
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            haptics.tick();
+            toggleBookmark(domainSlug, currentCard.id);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save concept'}
+          style={[
+            styles.iconDockBtn,
+            isBookmarked && {
+              borderColor: '#06E5C3',
+              backgroundColor: 'rgba(6, 229, 195, 0.16)',
+            },
+          ]}
+        >
+          <Bookmark
+            size={15}
+            color={isBookmarked ? '#06E5C3' : '#94A3B8'}
+            fill={isBookmarked ? '#06E5C3' : 'none'}
+          />
+        </Pressable>
+
+        {!isReturningToQuestion ? (
+          <Pressable
+            onPress={handleReviewAgainAdvance}
+            accessibilityRole="button"
+            accessibilityLabel="Queue for review again"
+            style={[
+              styles.reviewBtn,
+              isInReviewQueue && {
+                borderColor: '#F59E0B',
+                backgroundColor: 'rgba(245, 158, 11, 0.2)',
+              },
+            ]}
+          >
+            <RotateCcw size={13} color="#FBBF24" strokeWidth={2.4} />
+            <Text style={styles.reviewBtnText}>Review</Text>
+          </Pressable>
+        ) : null}
+
+        <AnimatedButton
+          label={primaryCtaLabel}
+          variant="primary"
+          size="sm"
+          loading={isLaunchingAssessment}
+          icon={
+            isLastBeat && isReturningToQuestion && isTargetedCard ? (
+              <RotateCcw size={14} color={colors.onPrimary} strokeWidth={2.5} />
+            ) : isLastBeat && hasPendingCheckpoint ? (
+              <Sparkles size={14} color={colors.onPrimary} strokeWidth={2.5} />
+            ) : isLastBeat && isLastCard && !reviewFilterActive ? (
+              <Mic size={14} color={colors.onPrimary} strokeWidth={2.5} />
+            ) : undefined
+          }
+          rightIcon={<ArrowRight size={14} color={colors.onPrimary} strokeWidth={2.5} />}
+          onPress={handlePrimaryCta}
+          style={styles.flex}
+        />
+      </View>
+
+      {/* Active Recall 10-Second Micro-Checkpoint Modal */}
+      {checkpointOpen && Boolean(currentCard.checkpoint) ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setCheckpointOpen(false)}
+        >
+          <View style={styles.checkpointOverlay}>
+            <View style={[styles.checkpointCard, { borderColor: colors.primary }]}>
               <View style={styles.checkpointTopRow}>
                 <View style={styles.checkpointBadge}>
                   <Sparkles size={12} color="#06E5C3" />
@@ -1235,11 +1121,11 @@ export function LessonDeckScreen({
                   }}
                   hitSlop={8}
                 >
-                  <Text style={[styles.checkpointSkip, { color: colors.textMuted }]}>Skip</Text>
+                  <Text style={styles.checkpointSkip}>Skip</Text>
                 </Pressable>
               </View>
 
-              <RichText style={[styles.checkpointPrompt, { color: colors.text }]}>
+              <RichText style={styles.checkpointPrompt}>
                 {currentCard.checkpoint?.prompt ?? ''}
               </RichText>
 
@@ -1249,19 +1135,19 @@ export function LessonDeckScreen({
                   const isSelected = checkpointSelectedIdx === idx;
                   const isCorrect = idx === currentCard.checkpoint?.correctIndex;
                   const borderColor = !answered
-                    ? colors.border
+                    ? 'rgba(148,163,184,0.28)'
                     : isCorrect
                       ? '#10B981'
                       : isSelected
                         ? '#F43F5E'
-                        : colors.borderSubtle;
+                        : 'rgba(148,163,184,0.14)';
                   const bgColor = !answered
-                    ? colors.surfaceElevated
+                    ? '#0F172A'
                     : isCorrect
                       ? 'rgba(16, 185, 129, 0.16)'
                       : isSelected
                         ? 'rgba(244, 63, 94, 0.16)'
-                        : colors.surface;
+                        : '#0B1220';
 
                   return (
                     <Pressable
@@ -1274,12 +1160,10 @@ export function LessonDeckScreen({
                       }}
                       style={[styles.checkpointOptBtn, { backgroundColor: bgColor, borderColor }]}
                     >
-                      <Text style={[styles.checkpointOptLetter, { color: colors.primary }]}>
+                      <Text style={styles.checkpointOptLetter}>
                         {String.fromCharCode(65 + idx)}
                       </Text>
-                      <RichText style={[styles.checkpointOptText, { color: colors.text }]}>
-                        {opt}
-                      </RichText>
+                      <RichText style={styles.checkpointOptText}>{opt}</RichText>
                       {answered && isCorrect ? (
                         <CheckCircle2 size={16} color="#34D399" />
                       ) : answered && isSelected && !isCorrect ? (
@@ -1306,7 +1190,7 @@ export function LessonDeckScreen({
                     },
                   ]}
                 >
-                  <RichText style={[styles.checkpointExplainText, { color: colors.text }]}>
+                  <RichText style={styles.checkpointExplainText}>
                     {currentCard.checkpoint.explanation}
                   </RichText>
                 </View>
@@ -1324,35 +1208,31 @@ export function LessonDeckScreen({
               ) : null}
             </View>
           </View>
-          </Modal>
-        ) : null}
+        </Modal>
+      ) : null}
 
-        {/* Lightweight Saved Concepts Drawer (only opens when tapping bookmark badge) */}
-        {savedModalOpen ? (
-          <Modal
-            visible
-            transparent
-            animationType="slide"
-            onRequestClose={() => setSavedModalOpen(false)}
-          >
+      {/* Saved Concepts Drawer */}
+      {savedModalOpen ? (
+        <Modal
+          visible
+          transparent
+          animationType="slide"
+          onRequestClose={() => setSavedModalOpen(false)}
+        >
           <View style={styles.savedOverlay}>
             <Pressable style={styles.savedBackdrop} onPress={() => setSavedModalOpen(false)} />
             <View
               style={[
                 styles.savedSheet,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  paddingBottom: Math.max(insets.bottom + 16, 24),
-                },
+                { paddingBottom: Math.max(insets.bottom + 16, 24) },
               ]}
             >
               <View style={styles.savedHeader}>
-                <Text style={[styles.savedTitle, { color: colors.text }]}>
+                <Text style={styles.savedTitle}>
                   Saved Concepts ({bookmarkedLessons.length})
                 </Text>
-                <Pressable onPress={() => setSavedModalOpen(false)} hitSlop={8}>
-                  <X size={18} color={colors.textSecondary} />
+                <Pressable onPress={() => setSavedModalOpen(false)} hitSlop={10}>
+                  <X size={18} color="#94A3B8" />
                 </Pressable>
               </View>
 
@@ -1368,15 +1248,12 @@ export function LessonDeckScreen({
                         setSavedModalOpen(false);
                       }
                     }}
-                    style={[
-                      styles.savedItemCard,
-                      { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                    ]}
+                    style={styles.savedItemCard}
                   >
-                    <Text style={[styles.savedItemTitle, { color: colors.text }]} numberOfLines={2}>
+                    <Text style={styles.savedItemTitle} numberOfLines={2}>
                       {idx + 1}. {stripMarkdown(item.title)}
                     </Text>
-                    <Text style={[styles.savedItemSub, { color: colors.textSecondary }]} numberOfLines={2}>
+                    <Text style={styles.savedItemSub} numberOfLines={2}>
                       {stripMarkdown(item.howToRead || item.factSummary)}
                     </Text>
                   </Pressable>
@@ -1386,33 +1263,52 @@ export function LessonDeckScreen({
                   variant="secondary"
                   size="md"
                   fullWidth
-                  icon={<Share2 size={15} color={colors.text} />}
+                  icon={<Share2 size={15} color="#F8FAFC" />}
                   onPress={() => void handleShareSaved()}
                 />
               </ScrollView>
             </View>
           </View>
-          </Modal>
-        ) : null}
-      </View>
+        </Modal>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  root: { flex: 1 },
+  root: {
+    flex: 1,
+    backgroundColor: '#06090F',
+  },
+  flex: {
+    flex: 1,
+  },
   ambientGlow: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 220,
+    height: 240,
   },
   centeredScreen: {
     flex: 1,
+    backgroundColor: '#06090F',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 14,
+  },
+  floatingCloseBtn: {
+    position: 'absolute',
+    left: SPACING.md,
+    width: 36,
+    height: 36,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.25)',
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 30,
   },
   stateCard: {
     width: '100%',
@@ -1423,11 +1319,13 @@ const styles = StyleSheet.create({
   stateTitle: {
     fontFamily: FONTS.semiBold,
     fontSize: 18,
+    color: '#F8FAFC',
   },
   stateSub: {
     fontFamily: FONTS.body,
     fontSize: 13.5,
     lineHeight: 20,
+    color: '#94A3B8',
   },
   stateActionsRow: {
     flexDirection: 'row',
@@ -1442,23 +1340,18 @@ const styles = StyleSheet.create({
     gap: 8,
     zIndex: 30,
   },
-  floatingCloseBtn: {
-    position: 'absolute',
-    left: SPACING.md,
-    width: 36,
-    height: 36,
-    borderRadius: RADII.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 30,
+  beatSegmentsRow: {
+    flexDirection: 'row',
+    gap: 5,
   },
-  continuousTrack: {
+  beatSegmentTrack: {
+    flex: 1,
     height: 3.5,
     borderRadius: RADII.pill,
+    backgroundColor: 'rgba(148, 163, 184, 0.2)',
     overflow: 'hidden',
   },
-  continuousFill: {
+  beatSegmentFill: {
     height: '100%',
     borderRadius: RADII.pill,
   },
@@ -1483,6 +1376,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: RADII.pill,
     borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    backgroundColor: '#0E1525',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1491,191 +1386,117 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 9,
-    height: 30,
+    height: 32,
     borderRadius: RADII.pill,
     borderWidth: 1,
+    borderColor: 'rgba(6, 229, 195, 0.45)',
+    backgroundColor: 'rgba(6, 229, 195, 0.14)',
   },
   savedBadgeText: {
-    fontFamily: FONTS.mono,
+    fontFamily: FONTS.monoBold,
     fontSize: 11.5,
+    color: '#06E5C3',
   },
   slideCounter: {
     fontFamily: FONTS.mono,
     fontSize: 12,
+    color: '#94A3B8',
   },
   skipBtn: {
-    paddingHorizontal: 11,
-    height: 32,
+    paddingHorizontal: 12,
+    height: 34,
     borderRadius: RADII.pill,
     borderWidth: 1,
+    borderColor: 'rgba(6, 229, 195, 0.45)',
+    backgroundColor: '#0E1525',
     alignItems: 'center',
     justifyContent: 'center',
   },
   skipText: {
     fontFamily: FONTS.bodySemiBold,
-    fontSize: 12,
+    fontSize: 12.5,
+    color: '#06E5C3',
   },
   tierStripRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     flexWrap: 'wrap',
   },
   tierPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3.5,
-    borderRadius: RADII.pill,
-    borderWidth: 1,
-  },
-  tierPillText: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: 11,
-  },
-
-  /* Concept Header + Carousel Stage */
-  conceptStage: {
-    flex: 1,
-    paddingTop: 8,
-    paddingBottom: 6,
-  },
-  headlineBlock: {
-    paddingHorizontal: SPACING.md,
-    gap: 5,
-    marginBottom: 8,
-  },
-  kickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  kickerText: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: 11.5,
-    flex: 1,
-  },
-  stageLabelText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10.2,
-    letterSpacing: 0.2,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  targetedTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: RADII.pill,
-    borderWidth: 1,
-  },
-  targetedTagText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    letterSpacing: 0.5,
-  },
-  slideTitle: {
-    fontFamily: FONTS.heading,
-    fontSize: 20,
-    lineHeight: 25,
-    letterSpacing: -0.3,
-  },
-  stepSegmentsRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 4,
-  },
-  stepSegmentBar: {
-    flex: 1,
-    height: 4,
-    borderRadius: RADII.pill,
-  },
-
-  /* Horizontal Carousel */
-  carouselList: {
-    flex: 1,
-  },
-  carouselContent: {
-    alignItems: 'stretch',
-  },
-  storyPageWrap: {
-    paddingHorizontal: SPACING.md,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  storySlideCard: {
-    flex: 1,
-    borderRadius: RADII.xl,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  storySlideScrollInner: {
-    flexGrow: 1,
-    padding: 12,
-    justifyContent: 'center',
-    gap: 10,
-  },
-  slideDiagramBox: {
-    width: '100%',
-  },
-  slideCopySection: {
-    gap: 8,
-    paddingHorizontal: 2,
-    paddingBottom: 2,
-  },
-  slideStepTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepNumBadge: {
-    paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: RADII.pill,
     borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.16)',
+    backgroundColor: '#0B111E',
   },
-  stepNumText: {
-    fontFamily: FONTS.mono,
+  tierPillText: {
+    fontFamily: FONTS.bodySemiBold,
     fontSize: 10.5,
   },
-  slideHeadline: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 16,
-    lineHeight: 21,
+
+  /* Full-Bleed Reel Stage */
+  reelCanvas: {
     flex: 1,
   },
-  slideExplanation: {
-    fontFamily: FONTS.body,
-    fontSize: 13.8,
-    lineHeight: 20,
+  reelTapSurface: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    paddingBottom: 6,
   },
-  inlineWarningPill: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+  headlineSection: {
+    paddingHorizontal: 18,
     gap: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    marginTop: 2,
   },
-  inlineWarningText: {
-    fontFamily: FONTS.bodyMedium,
-    fontSize: 12.5,
-    lineHeight: 18,
-    flex: 1,
-  },
-  swipePromptRow: {
+  badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-    paddingTop: 2,
+    gap: 10,
   },
-  swipePromptText: {
+  catBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: 6,
+  },
+  catBadgeText: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 10,
+    color: '#050810',
+    letterSpacing: 0.7,
+  },
+  conceptSubTitle: {
     fontFamily: FONTS.bodyMedium,
-    fontSize: 11.5,
+    fontSize: 12,
+    color: '#64748B',
+    flex: 1,
+  },
+  heroHeadline: {
+    fontFamily: FONTS.heading,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.7,
+  },
+  heroHeadlineWhite: {
+    color: '#FFFFFF',
+  },
+  heroHeadlineAccent: {
+    fontFamily: FONTS.heading,
+  },
+  stageCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
+  captionWrap: {
+    marginTop: 8,
+    marginBottom: 2,
   },
 
   /* Bottom Dock */
@@ -1685,13 +1506,17 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: SPACING.md,
     paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(148, 163, 184, 0.12)',
+    backgroundColor: '#06090F',
   },
   iconDockBtn: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: RADII.md,
     borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1699,21 +1524,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    height: 40,
-    paddingHorizontal: 12,
+    height: 38,
+    paddingHorizontal: 11,
     borderRadius: RADII.md,
     borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.4)',
+    backgroundColor: '#0F172A',
   },
   reviewBtnText: {
     fontFamily: FONTS.bodySemiBold,
-    fontSize: 12.5,
-    color: '#FDE68A',
+    fontSize: 12,
+    color: '#FBBF24',
   },
 
   /* Checkpoint Modal */
   checkpointOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.82)',
+    backgroundColor: 'rgba(3, 6, 12, 0.84)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 18,
@@ -1721,10 +1548,11 @@ const styles = StyleSheet.create({
   checkpointCard: {
     width: '100%',
     maxWidth: 400,
-    borderRadius: RADII.xl,
+    backgroundColor: '#0B1221',
+    borderRadius: RADII.lg,
     borderWidth: 1.4,
     padding: 18,
-    gap: 14,
+    gap: 12,
   },
   checkpointTopRow: {
     flexDirection: 'row',
@@ -1734,29 +1562,31 @@ const styles = StyleSheet.create({
   checkpointBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    backgroundColor: 'rgba(6, 229, 195, 0.14)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: RADII.pill,
-    backgroundColor: 'rgba(6, 229, 195, 0.12)',
   },
   checkpointBadgeText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10.5,
-    color: '#5EEAD4',
-    letterSpacing: 0.4,
+    fontFamily: FONTS.monoBold,
+    fontSize: 10,
+    color: '#06E5C3',
+    letterSpacing: 0.5,
   },
   checkpointSkip: {
-    fontFamily: FONTS.bodySemiBold,
+    fontFamily: FONTS.bodyMedium,
     fontSize: 12.5,
+    color: '#94A3B8',
   },
   checkpointPrompt: {
     fontFamily: FONTS.semiBold,
-    fontSize: 16.5,
-    lineHeight: 23,
+    fontSize: 16,
+    lineHeight: 22,
+    color: '#F8FAFC',
   },
   checkpointOptions: {
-    gap: 9,
+    gap: 8,
   },
   checkpointOptBtn: {
     flexDirection: 'row',
@@ -1769,23 +1599,25 @@ const styles = StyleSheet.create({
   checkpointOptLetter: {
     fontFamily: FONTS.monoBold,
     fontSize: 13,
-    width: 18,
+    color: '#06E5C3',
   },
   checkpointOptText: {
+    flex: 1,
     fontFamily: FONTS.bodyMedium,
     fontSize: 13.5,
     lineHeight: 19,
-    flex: 1,
+    color: '#F8FAFC',
   },
   checkpointExplainBox: {
-    padding: 12,
+    padding: 11,
     borderRadius: RADII.md,
     borderWidth: 1,
   },
   checkpointExplainText: {
     fontFamily: FONTS.body,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#E2E8F0',
   },
 
   /* Saved Drawer */
@@ -1796,16 +1628,18 @@ const styles = StyleSheet.create({
   savedBackdrop: {
     position: 'absolute',
     top: 0,
+    left: 0,
     right: 0,
     bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    backgroundColor: 'rgba(3, 6, 12, 0.72)',
   },
   savedSheet: {
     maxHeight: '72%',
+    backgroundColor: '#0B1221',
     borderTopLeftRadius: RADII.xl,
     borderTopRightRadius: RADII.xl,
     borderTopWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
     paddingHorizontal: 18,
     paddingTop: 16,
     gap: 12,
@@ -1816,8 +1650,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   savedTitle: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 16.5,
+    fontFamily: FONTS.heading,
+    fontSize: 17,
+    color: '#F8FAFC',
   },
   savedBody: {
     gap: 10,
@@ -1827,15 +1662,19 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: RADII.md,
     borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.18)',
+    backgroundColor: '#111B2E',
     gap: 4,
   },
   savedItemTitle: {
-    fontFamily: FONTS.bodySemiBold,
+    fontFamily: FONTS.semiBold,
     fontSize: 14,
+    color: '#F8FAFC',
   },
   savedItemSub: {
     fontFamily: FONTS.body,
     fontSize: 12.5,
     lineHeight: 18,
+    color: '#94A3B8',
   },
 });

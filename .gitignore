@@ -19,3 +19,5 @@ coverage/
 *.p12
 *.mobileprovision
 *.keystore
+.vercel
+.env*
